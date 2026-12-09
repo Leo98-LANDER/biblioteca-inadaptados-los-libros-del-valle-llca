@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biblioteca Inadaptados</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700;800&family=Source+Code+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<div class="pagina">
+
+<header class="cabecera">
+  <div class="cabecera-interior">
+    <a class="marca" href="#catalogo" aria-label="Biblioteca Inadaptados, ir al catálogo">
+      <span class="marca-icono" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#26336c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19.5A2 2 0 0 1 6 18h13"/><path d="M9 7h6"/></svg>
+      </span>
+      <span class="marca-texto">
+        <span class="marca-sobre">BIBLIOTECA</span>
+        <span class="marca-nombre">Inadaptados</span>
+      </span>
+    </a>
+    <nav class="nav" aria-label="Principal">
+      <a class="nav-enlace" id="nav-catalogo" href="#catalogo">Catálogo</a>
+      <a class="nav-enlace" id="nav-panel" href="#panel" hidden>Panel</a>
+      <button class="boton-cerrar-sesion" id="cerrar-sesion" type="button" hidden>Cerrar sesión</button>
+      <a class="boton-iniciar-sesion" id="nav-iniciar-sesion" href="#iniciar-sesion">Iniciar sesión</a>
+    </nav>
+  </div>
+</header>
+
+<main id="contenido" class="contenido" tabindex="-1"></main>
+
+<footer class="pie">
+  <div class="pie-interior">
+    <span>Biblioteca Inadaptados</span>
+    <span>Catálogo abierto · sin cuenta</span>
+  </div>
+</footer>
+
+</div>
+<div id="capa-modal"></div>
+</body>
+</html>

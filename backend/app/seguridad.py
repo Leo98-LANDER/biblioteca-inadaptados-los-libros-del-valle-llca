@@ -1,0 +1,51 @@
+from datetime import datetime, timedelta, timezone
+
+import bcrypt
+from fastapi import Depends, HTTPException
+from fastapi.security import OAuth2PasswordBearer
+from sqlalchemy.orm import Session
+from jose import JWTError, jwt
+
+from app.basedatos import obtener_sesion
+from app.config import obtener_configuracion
+from app.modelos import Bibliotecario
+
+# config.py ya exige que la clave tenga al menos 32 caracteres.
+CLAVE_SECRETA = obtener_configuracion().clave_secreta.get_secret_value()
+ALGORITMO = "HS256"
+MINUTOS_VIGENCIA = obtener_configuracion().minutos_vigencia
+
+# auto_error=False para que la falta de token se responda con nuestro mensaje en español.
+esquema_oauth2 = OAuth2PasswordBearer(tokenUrl="login", auto_error=False)
+
+def hashear(contrasena:str) -> str:
+    return bcrypt.hashpw(contrasena.encode(), bcrypt.gensalt()).decode()
+
+def verificar_contrasena(contrasena:str, hash_guardado:str) -> bool:
+    return bcrypt.checkpw(contrasena.encode(),hash_guardado.encode())
+
+def crear_token(correo:str) -> str:
+    vence = datetime.now(timezone.utc) + timedelta(minutes=MINUTOS_VIGENCIA)
+    return jwt.encode({"sub": correo,"exp":vence}, CLAVE_SECRETA, algorithm=ALGORITMO)
+
+def bibliotecario_actual(
+        token: str | None = Depends(esquema_oauth2),
+        sesion: Session = Depends(obtener_sesion)
+) -> Bibliotecario:
+    if token is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Falta el token: inicia sesión en /login",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    try:
+        contenido = jwt.decode(token,CLAVE_SECRETA,algorithms=[ALGORITMO])
+    except JWTError:
+        raise HTTPException(status_code=401, detail="Token inválido o vencido")
+
+    bibliotecario = sesion.query(Bibliotecario).filter_by(correo=contenido["sub"]).first()
+
+    if bibliotecario is None:
+        raise HTTPException(status_code=401, detail="Token inválido o vencido")
+
+    return bibliotecario
