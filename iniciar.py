@@ -1,7 +1,7 @@
 """Arranca la Biblioteca Inadaptados en cualquier computadora con Python 3.14 y PostgreSQL.
 
-    python iniciar.py                 prepara todo y levanta la API
-    python iniciar.py --desde-cero    además borra la base de desarrollo y la vuelve a crear
+    py iniciar.py                 prepara todo y levanta la API (en macOS y Linux: python3 iniciar.py)
+    py iniciar.py --desde-cero    además borra la base de desarrollo y la vuelve a crear
 
 Pasos, en orden:
   1. Crea backend/.venv si no existe e instala backend/requirements.txt si cambió.
@@ -87,11 +87,12 @@ def preparar_env() -> bool:
     contenido = re.sub(r"^CLAVE_SECRETA=.*$", f"CLAVE_SECRETA={secrets.token_urlsafe(48)}",
                        contenido, flags=re.MULTILINE)
     ARCHIVO_ENV.write_text(contenido, encoding="utf-8", newline="\n")
+    orden = "py iniciar.py" if sys.platform == "win32" else "python3 iniciar.py"
     print(
         "\nCreé backend/.env a partir de backend/.env.example, con una CLAVE_SECRETA aleatoria.\n"
         "Revísalo antes de seguir: pon la contraseña de tu PostgreSQL en URL_BASE_DE_DATOS y en\n"
-        "URL_BASE_DE_PRUEBAS, y elige la CONTRASENA_BIBLIOTECARIA. Luego vuelve a correr:\n\n"
-        "    python iniciar.py\n"
+        "URL_BASE_DE_PRUEBAS, elige el CORREO_BIBLIOTECARIA y la CONTRASENA_BIBLIOTECARIA y, si tienes\n"
+        f"una, pega tu GEMINI_API_KEY. Luego vuelve a correr:\n\n    {orden}\n"
     )
     return False
 

@@ -10,8 +10,8 @@ ejecutar con el Python de `.venv`, crea `backend/.env` desde `.env.example` si f
 migra, siembra (y agrega los clásicos que falten) y levanta uvicorn en 127.0.0.1:8000.
 
 ```powershell
-python iniciar.py                            # todo lo de arriba
-python iniciar.py --desde-cero               # además borra y recrea la base de desarrollo (pide confirmación)
+py iniciar.py                                # todo lo de arriba (en Windows; `python` puede ser el acceso de la Store)
+py iniciar.py --desde-cero                   # además borra y recrea la base de desarrollo (pide confirmación)
 ```
 
 El resto de los comandos se corre desde `backend/` con `backend\.venv` activado; `pytest.ini`,

@@ -16,6 +16,33 @@ Elrond, que conversa sobre el catálogo con Gemini.
   disponibilidad, y un recomendador propone hasta 3 libros según el gusto de un lector. Los dos piden sesión.
 - **Modo día y noche**, y un diseño que funciona en celular y en computadora.
 
+## Capturas
+
+El catálogo, de noche y de día (los libros prestados llevan la etiqueta «Prestado», sin decir quién los tiene):
+
+![El catálogo de noche](docs/capturas/catalogo-noche.png)
+
+![El catálogo de día](docs/capturas/catalogo-dia.png)
+
+Un libro, con su edición y su ISBN:
+
+![El detalle de un libro](docs/capturas/libro-noche.png)
+
+El Concilio, el panel de la bibliotecaria:
+
+![El Concilio](docs/capturas/panel-noche.png)
+
+La tarjeta de un lector, con sus dos lugares para libros, sus insignias y su avance en cada saga. El lector es
+inventado:
+
+![La tarjeta de un lector, de noche](docs/capturas/lector-noche.png)
+
+![La tarjeta de un lector, de día](docs/capturas/lector-dia.png)
+
+Elrond, el asistente del mostrador:
+
+![La ventana de Elrond](docs/capturas/elrond-noche.png)
+
 ## Tecnologías
 
 | Parte | Qué se usa |
@@ -44,7 +71,7 @@ backend/
 ├── .env.example      plantilla de la configuración (sin secretos)
 └── requirements.txt  las dependencias, con versión exacta
 frontend/             el sitio: index.html, estilos.css, app.js, rivendell.js y lectores.js
-docs/                 el contrato de la API y la verificación del catálogo
+docs/                 el contrato de la API, la verificación del catálogo y las capturas
 ```
 
 ## Instalación paso a paso en Windows
