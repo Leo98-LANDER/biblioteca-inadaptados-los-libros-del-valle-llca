@@ -175,7 +175,10 @@ pone `alembic.ini` (`prepend_sys_path = %(here)s`) y lo pone uvicorn cuando se c
 - **`semilla.py`** (fuera de `app/`): `sembrar(sesion)`, si la base está vacía, mete a Rulfo, Garro, sus
   editoriales, 3 libros y a Ximena Ruvalcaba (correo y contraseña de la configuración; la contraseña, hasheada).
   Luego `ampliar_catalogo()` agrega los libros de `datos/catalogo_clasicos.json` que falten (mismo nombre y autor =
-  mismo libro) y a los que ya estaban solo les llena ISBN, categoría y nivel si los tenían vacíos. Además cambia un
+  mismo libro) y a los que ya estaban solo les llena ISBN, categoría y nivel si los tenían vacíos. La saga y su número
+  salen de la sección `"sagas"` del JSON (`cargar_sagas()`: cada saga es una lista de nombres en orden, con su autor) y
+  también se llenan solo si el libro no tiene saga y ese lugar está libre; los libros del JSON no llevan campos de saga,
+  así que `cargar_catalogo_clasico()` no cambió. Además cambia un
   ISBN-10 por su ISBN-13 (`portadas.isbn_a_13`) y, si el libro tiene la editorial de relleno `EDITORIAL_DE_RELLENO`
   ("Sin editorial registrada", de versiones anteriores), le pone la editorial y el ISBN del JSON; luego quita esa
   editorial si ya nadie la usa. Lo editado a mano no lo toca. Nunca borra ni

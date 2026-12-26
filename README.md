@@ -158,8 +158,14 @@ Son **solo metadatos**: el repositorio no tiene ni una página de ningún libro.
 
 Todos los ISBN del catálogo son ISBN-13, y todos los libros tienen una editorial registrada en Open Library.
 
+- **Sagas**: la sección `"sagas"` del JSON pone 17 libros en tres sagas, cada una como una lista en orden (el primero es
+  el 1): *Las crónicas de Narnia* (7, en orden cronológico, de *El sobrino del mago* a *La última batalla*), *El Señor de
+  los Anillos* (3: *La Comunidad del Anillo*, *Las dos torres* y *El retorno del rey*) y *Harry Potter* (7). *El hobbit* y
+  *El Silmarillion* quedan fuera, igual que los libros que son los únicos de su saga en el catálogo (*Un mago de
+  Terramar*, *Fundación*, *Dune*…): se agregan cuando entre otro de la misma saga.
+
 Para sumar libros, agrégalos al JSON con los mismos campos y corre `python semilla.py`: solo agrega los
-que falten (mismo nombre y autor = mismo libro). A los que ya estaban les llena los datos vacíos, cambia un
+que falten (mismo nombre y autor = mismo libro). A los que ya estaban les llena los datos vacíos (también la saga), cambia un
 ISBN-10 por su ISBN-13 y reemplaza la editorial de relleno "Sin editorial registrada" de versiones anteriores;
 lo que se haya editado a mano no lo toca.
 

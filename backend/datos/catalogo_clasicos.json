@@ -2,6 +2,44 @@
   "descripcion": "Metadatos de clásicos para el catálogo de la Biblioteca Inadaptados. Solo metadatos: ningún texto de los libros. Cada ISBN es de una edición en español registrada en Open Library (openlibrary.org); edicion_open_library es la clave de esa edición. La categoría y el nivel de lectura los asignó el proyecto.",
   "fuente": "https://openlibrary.org",
   "verificado_el": "2026-12-25",
+  "sagas_descripcion": "Cada saga con sus libros en orden: el primero es el número 1. Solo sagas con dos o más libros en el catálogo. Narnia va en orden cronológico.",
+  "sagas": [
+    {
+      "saga": "Las crónicas de Narnia",
+      "autor": "C. S. Lewis",
+      "libros": [
+        "El sobrino del mago",
+        "El león, la bruja y el armario",
+        "El caballo y el muchacho",
+        "El príncipe Caspian",
+        "La travesía del Viajero del Alba",
+        "La silla de plata",
+        "La última batalla"
+      ]
+    },
+    {
+      "saga": "El Señor de los Anillos",
+      "autor": "J. R. R. Tolkien",
+      "libros": [
+        "La Comunidad del Anillo",
+        "Las dos torres",
+        "El retorno del rey"
+      ]
+    },
+    {
+      "saga": "Harry Potter",
+      "autor": "J. K. Rowling",
+      "libros": [
+        "Harry Potter y la piedra filosofal",
+        "Harry Potter y la cámara secreta",
+        "Harry Potter y el prisionero de Azkaban",
+        "Harry Potter y el cáliz de fuego",
+        "Harry Potter y la Orden del Fénix",
+        "Harry Potter y el misterio del príncipe",
+        "Harry Potter y las reliquias de la Muerte"
+      ]
+    }
+  ],
   "libros": [
     {
       "nombre": "Pedro Páramo",

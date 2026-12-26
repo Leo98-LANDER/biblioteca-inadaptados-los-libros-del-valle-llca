@@ -3,7 +3,7 @@ from collections import Counter
 
 from app.catalogo import CATEGORIAS, NIVELES_DE_LECTURA, Catalogo
 from app.modelos import Autor, Editorial, Libro
-from semilla import EDITORIAL_DE_RELLENO, ampliar_catalogo, cargar_catalogo_clasico, sembrar
+from semilla import EDITORIAL_DE_RELLENO, ampliar_catalogo, cargar_catalogo_clasico, cargar_sagas, sembrar
 
 CAMPOS = {"nombre", "autor", "editorial", "isbn", "categoria", "nivel_lectura", "edicion_open_library"}
 
@@ -164,3 +164,68 @@ def test_editar_un_libro_desde_el_panel_conserva_su_isbn_categoria_y_nivel(
     despues = cliente.get(f"/libros/{libro.id}").json()
     assert despues["nombre"] == cuerpo["nombre"]
     assert (despues["isbn"], despues["categoria"], despues["nivel_lectura"]) == antes
+
+
+# ---------- Sagas ----------
+
+NARNIA_EN_ORDEN_CRONOLOGICO = [
+    "El sobrino del mago", "El león, la bruja y el armario", "El caballo y el muchacho", "El príncipe Caspian",
+    "La travesía del Viajero del Alba", "La silla de plata", "La última batalla",
+]
+
+
+def por_saga(lugares) -> dict[str, list[str]]:
+    """{saga: nombres de sus libros, por número}, a partir de pares (nombre, (saga, número))."""
+    agrupados = {}
+    for nombre, (saga, numero) in lugares:
+        agrupados.setdefault(saga, {})[numero] = nombre
+    return {saga: [numeros[n] for n in sorted(numeros)] for saga, numeros in agrupados.items()}
+
+
+def test_el_json_tiene_17_libros_en_3_sagas_numeradas_desde_1():
+    sagas = cargar_sagas()
+    catalogo = {(libro["nombre"], libro["autor"]) for libro in cargar_catalogo_clasico()}
+    agrupadas = por_saga((nombre, lugar) for (nombre, _autor), lugar in sagas.items())
+
+    assert len(sagas) == 17
+    # Cada libro de una saga existe en el catálogo, con el mismo nombre y autor.
+    assert set(sagas) <= catalogo
+    assert {saga: len(nombres) for saga, nombres in agrupadas.items()} == {
+        "Las crónicas de Narnia": 7, "El Señor de los Anillos": 3, "Harry Potter": 7,
+    }
+    # Sin huecos ni repetidos: 1, 2, 3...
+    for saga in agrupadas:
+        numeros = sorted(numero for nombre_de_saga, numero in sagas.values() if nombre_de_saga == saga)
+        assert numeros == list(range(1, len(numeros) + 1)), saga
+    assert agrupadas["Las crónicas de Narnia"] == NARNIA_EN_ORDEN_CRONOLOGICO
+    assert agrupadas["El Señor de los Anillos"] == ["La Comunidad del Anillo", "Las dos torres", "El retorno del rey"]
+    assert agrupadas["Harry Potter"][0] == "Harry Potter y la piedra filosofal"
+    assert agrupadas["Harry Potter"][-1] == "Harry Potter y las reliquias de la Muerte"
+    # El hobbit, El Silmarillion y los libros que son los únicos de su saga en el catálogo no llevan saga.
+    con_saga = {nombre for nombre, _autor in sagas}
+    assert not {"El hobbit", "El Silmarillion", "Un mago de Terramar", "Fundación", "Dune"} & con_saga
+
+
+def test_la_base_sembrada_tiene_las_sagas_del_json(sesion_de_prueba):
+    en_la_base = sesion_de_prueba.query(Libro).filter(Libro.saga.is_not(None)).all()
+
+    assert len(en_la_base) == 17
+    assert por_saga((libro.nombre, (libro.saga, libro.numero_en_saga)) for libro in en_la_base) == \
+        por_saga((nombre, lugar) for (nombre, _autor), lugar in cargar_sagas().items())
+
+
+def test_ampliar_el_catalogo_llena_una_saga_vacia_y_no_pisa_una_editada_a_mano(sesion_de_prueba):
+    sobrino = sesion_de_prueba.query(Libro).filter_by(nombre="El sobrino del mago").one()
+    comunidad = sesion_de_prueba.query(Libro).filter_by(nombre="La Comunidad del Anillo").one()
+    # Así queda un libro de una base sembrada antes de las sagas, y uno que se editó a mano.
+    sobrino.saga = sobrino.numero_en_saga = None
+    comunidad.saga, comunidad.numero_en_saga = "Tierra Media", 2
+    sesion_de_prueba.flush()
+    antes = Catalogo(sesion_de_prueba).total_libros()
+
+    assert ampliar_catalogo(sesion_de_prueba, cargar_catalogo_clasico(), cargar_sagas()) == 0
+    assert Catalogo(sesion_de_prueba).total_libros() == antes
+    assert (sobrino.saga, sobrino.numero_en_saga) == ("Las crónicas de Narnia", 1)
+    assert (comunidad.saga, comunidad.numero_en_saga) == ("Tierra Media", 2)
+    # Los otros dos de El Señor de los Anillos sí conservan la saga del JSON.
+    assert sesion_de_prueba.query(Libro).filter_by(saga="El Señor de los Anillos").count() == 2

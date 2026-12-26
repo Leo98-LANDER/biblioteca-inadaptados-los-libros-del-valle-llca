@@ -21,6 +21,16 @@ def cargar_catalogo_clasico() -> list[dict]:
     return json.loads(RUTA_CATALOGO_CLASICO.read_text(encoding="utf-8"))["libros"]
 
 
+def cargar_sagas() -> dict[tuple[str, str], tuple[str, int]]:
+    """{(nombre, autor): (saga, número)}, de la sección "sagas" del JSON: el primer libro de cada lista es el 1."""
+    sagas = json.loads(RUTA_CATALOGO_CLASICO.read_text(encoding="utf-8")).get("sagas", [])
+    return {
+        (nombre, saga["autor"]): (saga["saga"], numero)
+        for saga in sagas
+        for numero, nombre in enumerate(saga["libros"], start=1)
+    }
+
+
 def sembrar(sesion) -> int:
     """Siembra la base y completa el catálogo de clásicos. Devuelve cuántos libros agregó.
 
@@ -50,14 +60,15 @@ def sembrar(sesion) -> int:
         catalogo.agregar_libro("Los recuerdos del porvenir", garro.id, mortiz.id)
         agregados = 3
 
-    return agregados + ampliar_catalogo(sesion, cargar_catalogo_clasico())
+    return agregados + ampliar_catalogo(sesion, cargar_catalogo_clasico(), cargar_sagas())
 
 
-def ampliar_catalogo(sesion, libros: list[dict]) -> int:
+def ampliar_catalogo(sesion, libros: list[dict], sagas: dict[tuple[str, str], tuple[str, int]] | None = None) -> int:
     """Agrega los libros de la lista que no estén ya (mismo nombre y autor). Devuelve cuántos agregó.
 
-    A un libro que ya estaba solo se le llenan el ISBN, la categoría y el nivel si los tenía vacíos;
-    su nombre y su autor no se tocan. Hay dos excepciones, para que una base sembrada con una versión
+    A un libro que ya estaba solo se le llenan el ISBN, la categoría, el nivel y la saga (con su número, de
+    `sagas`, como la da cargar_sagas) si los tenía vacíos; su nombre y su autor no se tocan. Una saga y número que
+    ya tenga otro libro no se repite. Hay dos excepciones, para que una base sembrada con una versión
     anterior del catálogo quede al día sin pisar lo que se haya editado a mano:
     - si su ISBN es el ISBN-10 del ISBN-13 de la lista, se cambia al de 13 (es el mismo libro);
     - si tiene la editorial de relleno, toma la edición de la lista: su editorial y su ISBN.
@@ -71,6 +82,16 @@ def ampliar_catalogo(sesion, libros: list[dict]) -> int:
         for libro in sesion.query(Libro).options(joinedload(Libro.autor), joinedload(Libro.editorial))
     }
     isbns_usados = {libro.isbn for libro in ya_estaban.values() if libro.isbn}
+    # (saga, número) ya ocupados: la base no deja dos libros en el mismo lugar de una saga.
+    lugares_usados = {(libro.saga, libro.numero_en_saga) for libro in ya_estaban.values() if libro.saga}
+
+    def lugar_en_saga(dato: dict, libro: Libro | None = None) -> tuple[str | None, int | None]:
+        """La saga y el número del JSON, si el libro no tiene ya una y ese lugar está libre; si no, (None, None)."""
+        lugar = (sagas or {}).get((dato["nombre"], dato["autor"]))
+        if lugar is None or (libro is not None and libro.saga is not None) or lugar in lugares_usados:
+            return None, None
+        lugares_usados.add(lugar)
+        return lugar
 
     def editorial_llamada(nombre: str) -> Editorial:
         editorial = editoriales.get(nombre)
@@ -97,6 +118,9 @@ def ampliar_catalogo(sesion, libros: list[dict]) -> int:
                 cambiar_isbn(libro, dato["isbn"])
             libro.categoria = libro.categoria or dato["categoria"]
             libro.nivel_lectura = libro.nivel_lectura or dato["nivel_lectura"]
+            saga, numero = lugar_en_saga(dato, libro)
+            if saga is not None:
+                libro.saga, libro.numero_en_saga = saga, numero
             continue
         if dato["isbn"] in isbns_usados:
             continue  # otro libro ya tiene ese ISBN: no se duplica
@@ -108,9 +132,11 @@ def ampliar_catalogo(sesion, libros: list[dict]) -> int:
         editorial = editorial_llamada(dato["editorial"])
         sesion.flush()  # para que el autor y la editorial nuevos ya tengan id
 
+        saga, numero = lugar_en_saga(dato)
         catalogo.agregar_libro(
             dato["nombre"], autor.id, editorial.id,
             isbn=dato["isbn"], categoria=dato["categoria"], nivel_lectura=dato["nivel_lectura"],
+            saga=saga, numero_en_saga=numero,
         )
         isbns_usados.add(dato["isbn"])
         agregados += 1

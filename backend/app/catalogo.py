@@ -40,10 +40,12 @@ class Catalogo:
     def __init__(self, sesion):
         self._sesion = sesion
 
-    def agregar_libro(self, nombre, autor_id, editorial_id, isbn=None, categoria=None, nivel_lectura=None):
+    def agregar_libro(self, nombre, autor_id, editorial_id, isbn=None, categoria=None, nivel_lectura=None,
+                      saga=None, numero_en_saga=None):
         libro = Libro(
             nombre=nombre, autor_id=autor_id, editorial_id=editorial_id,
             isbn=isbn, categoria=categoria, nivel_lectura=nivel_lectura,
+            saga=saga, numero_en_saga=numero_en_saga,
         )
         self._sesion.add(libro)
         self._sesion.commit()
