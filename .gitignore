@@ -2,3 +2,6 @@
 __pycache__/
 .env
 .pytest_cache/
+
+# Portadas descargadas de Open Library (se regeneran solas)
+backend/cache_portadas/

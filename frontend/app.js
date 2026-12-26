@@ -12,10 +12,13 @@ const FORMULARIO_VACIO = { id: null, nombre: "", autor_id: "", editorial_id: "" 
 const estado = {
   autores: [],
   editoriales: [],
-  catalogo: { filtro: "", pagina: 1, libros: [], cargando: true, error: false },
+  // total: cuántos libros hay con el filtro actual (lo dice la API); null = todavía no se sabe.
+  catalogo: { filtro: "", pagina: 1, libros: [], total: null, cargando: true, error: false },
   detalle: { libro: null, cargando: true, no_existe: false, error: false },
   sesion: { aviso_vencida: false, error: "" },
   panel: { libros: [], cargando: true, error: false, formulario: { ...FORMULARIO_VACIO }, errores: {}, aviso_formulario: "", aviso: "", alerta: null, confirmar: null, guardando: false },
+  // resultados: null = todavía no se ha pedido nada; [] = la API no encontró libros.
+  recomendador: { gusto: "", pensando: false, resultados: null, error: "" },
 };
 
 const contenido = document.getElementById("contenido");
@@ -25,6 +28,22 @@ const capa_modal = document.getElementById("capa-modal");
 
 const escapar = valor => String(valor ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const nombre_de = (lista, id) => (lista.find(x => x.id === Number(id)) || {}).nombre || "—";
+
+// Portadas: el marcador de posición se pinta siempre y la imagen va encima. La pide la API a Open Library
+// (GET /portadas/<isbn>); con loading="lazy" solo se piden las que se ven, y nada espera a que lleguen.
+const html_portada = (libro, clase) => libro.isbn
+  ? `<img class="${clase}" src="/portadas/${encodeURIComponent(libro.isbn)}" alt="" loading="lazy" decoding="async" data-portada>`
+  : "";
+
+// Si una portada no existe o falla la red, se quita la imagen y queda el marcador.
+function activar_portadas() {
+  contenido.querySelectorAll("img[data-portada]").forEach(img => {
+    if (img.complete && img.naturalWidth === 0) { img.remove(); return; }
+    img.addEventListener("error", () => img.remove(), { once: true });
+    img.addEventListener("load", () => img.classList.add("cargada"), { once: true });
+    if (img.complete && img.naturalWidth > 0) img.classList.add("cargada");
+  });
+}
 
 const icono_error = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b3261e" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>';
 const icono_libro_abierto = '<svg aria-hidden="true" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#3eb7ea" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19.5A2 2 0 0 1 6 18h13"/></svg>';
@@ -41,7 +60,7 @@ function guardar_token(token) {
 let token_en_memoria = obtener_token();
 const hay_sesion = () => !!token_en_memoria;
 
-// Una petición a la API. Devuelve { codigo, datos }; lanza ErrorDeRed si no hubo respuesta.
+// Una petición a la API. Devuelve { codigo, datos, encabezados }; lanza ErrorDeRed si no hubo respuesta.
 class ErrorDeRed extends Error {}
 async function pedir(metodo, ruta, { json, formulario, con_token } = {}) {
   const encabezados = {};
@@ -59,7 +78,7 @@ async function pedir(metodo, ruta, { json, formulario, con_token } = {}) {
   let datos = null;
   try { datos = texto ? JSON.parse(texto) : null; } catch { datos = texto; }
   if (respuesta.status === 401 && con_token) sesion_vencida();
-  return { codigo: respuesta.status, datos };
+  return { codigo: respuesta.status, datos, encabezados: respuesta.headers };
 }
 
 async function cargar_autores_y_editoriales() {
@@ -113,22 +132,46 @@ function navegar() {
 
 // ---------- catálogo ----------
 
+// Cada carga del catálogo lleva un número. Si cambias rápido de autor o de página, las respuestas pueden
+// llegar en desorden: solo cuenta la de la última petición, y las atrasadas (datos o errores) se ignoran.
+let ultima_peticion_catalogo = 0;
+
 async function cargar_catalogo() {
   const c = estado.catalogo;
+  const numero = ++ultima_peticion_catalogo;
+  const es_la_vigente = () => numero === ultima_peticion_catalogo;
   c.cargando = true; c.error = false;
   pintar_catalogo();
+  let libros = [], total = null, error = false;
   try {
     if (!estado.autores.length) await cargar_autores_y_editoriales();
     const parametros = new URLSearchParams({ skip: (c.pagina - 1) * LIBROS_POR_PAGINA, limit: LIBROS_POR_PAGINA });
     if (c.filtro) parametros.set("autor_id", c.filtro);
     const r = await pedir("GET", `/libros?${parametros}`);
     if (r.codigo !== 200) throw new Error("respuesta inesperada");
-    c.libros = r.datos;
+    libros = r.datos;
+    const encabezado = Number.parseInt(r.encabezados.get("X-Total-Libros") ?? "", 10);
+    total = Number.isNaN(encabezado) ? null : encabezado;
   } catch {
-    c.libros = []; c.error = true;
+    error = true;
   }
+  if (!es_la_vigente()) return;  // llegó tarde: ya hay una petición más nueva
+  c.libros = libros; c.total = total; c.error = error;
   c.cargando = false;
   if (pantalla_actual().nombre === "catalogo") pintar_catalogo();
+}
+
+// Cuántas páginas tiene el catálogo con el filtro actual; null si la API no mandó el total.
+function paginas_del_catalogo() {
+  const c = estado.catalogo;
+  return c.total === null ? null : Math.max(1, Math.ceil(c.total / LIBROS_POR_PAGINA));
+}
+
+// Con el total se sabe cuál es la última página. Si la API no lo mandó, una página incompleta es la última.
+function es_la_ultima_pagina() {
+  const c = estado.catalogo;
+  const total_paginas = paginas_del_catalogo();
+  return total_paginas !== null ? c.pagina >= total_paginas : c.libros.length < LIBROS_POR_PAGINA;
 }
 
 function pintar_catalogo() {
@@ -137,8 +180,17 @@ function pintar_catalogo() {
   const catalogo_vacio = vacio && c.pagina === 1 && !c.filtro;
   const autor_sin_libros = vacio && c.pagina === 1 && !!c.filtro;
   const sin_resultados_pagina = vacio && c.pagina > 1;
+  const total_paginas = paginas_del_catalogo();
   const anterior_desactivado = c.cargando || c.pagina <= 1;
-  const siguiente_desactivado = c.cargando || c.error || c.libros.length < LIBROS_POR_PAGINA;
+  const es_la_ultima = es_la_ultima_pagina();
+  // En la última página, "Siguiente" se cambia por "Volver al inicio". Con una sola página no hay a dónde volver,
+  // así que se queda "Siguiente", desactivado.
+  const mostrar_volver = es_la_ultima && c.pagina > 1;
+  const siguiente_desactivado = c.cargando || c.error || es_la_ultima;
+  const de_paginas = total_paginas !== null ? ` de ${total_paginas}` : "";
+  const texto_pagina = c.total !== null
+    ? `Página ${c.pagina}${de_paginas} · ${c.total} ${c.total === 1 ? "libro" : "libros"}`
+    : `Página ${c.pagina} · ${LIBROS_POR_PAGINA} por página`;
 
   let cuerpo = "";
   if (c.cargando) {
@@ -169,9 +221,11 @@ function pintar_catalogo() {
   } else {
     cuerpo = `<ul class="lista-libros" aria-label="Libros">${c.libros.map(l => `<li>
       <a class="ficha" href="#libro-${escapar(l.id)}" aria-label="Ver detalle de ${escapar(l.nombre)}">
+        <span class="miniatura" aria-hidden="true"><span class="miniatura-inicial">${escapar(l.nombre.charAt(0))}</span>${html_portada(l, "miniatura-imagen")}</span>
         <span class="ficha-nombre">${escapar(l.nombre)}</span>
         <span class="ficha-dato autor"><span class="ficha-etiqueta">AUTOR</span><span class="ficha-valor">${escapar(nombre_de(estado.autores, l.autor_id))}</span></span>
         <span class="ficha-dato editorial"><span class="ficha-etiqueta">EDITORIAL</span><span class="ficha-valor">${escapar(nombre_de(estado.editoriales, l.editorial_id))}</span></span>
+        ${l.categoria ? `<span class="ficha-dato categoria"><span class="ficha-etiqueta">CATEGORÍA</span><span class="ficha-valor">${escapar(l.categoria)}${l.nivel_lectura ? ` · ${escapar(l.nivel_lectura)}` : ""}</span></span>` : ""}
         <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#26336c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
       </a></li>`).join("")}</ul>`;
   }
@@ -179,9 +233,12 @@ function pintar_catalogo() {
   const paginacion = (catalogo_vacio || autor_sin_libros || c.error) ? "" : `<nav class="paginacion" aria-label="Paginación">
     <button class="boton boton-secundario" type="button" data-accion="anterior" ${anterior_desactivado ? "disabled" : ""}>
       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>Anterior</button>
-    <span class="paginacion-actual" aria-live="polite">Página ${c.pagina}</span>
-    <button class="boton boton-primario" type="button" data-accion="siguiente" ${siguiente_desactivado ? "disabled" : ""}>Siguiente
-      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+    <span class="paginacion-actual" aria-live="polite">Página ${c.pagina}${de_paginas}</span>
+    ${mostrar_volver
+      ? `<button class="boton boton-primario" type="button" data-accion="volver-al-inicio" ${c.cargando ? "disabled" : ""}>
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Volver al inicio</button>`
+      : `<button class="boton boton-primario" type="button" data-accion="siguiente" ${siguiente_desactivado ? "disabled" : ""}>Siguiente
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>`}
   </nav>`;
 
   contenido.innerHTML = `
@@ -192,10 +249,11 @@ function pintar_catalogo() {
           <option value="">Todos los autores</option>
           ${estado.autores.map(a => `<option value="${escapar(a.id)}" ${String(a.id) === c.filtro ? "selected" : ""}>${escapar(a.nombre)}</option>`).join("")}
         </select></div>
-      <p class="texto-pagina">Página ${c.pagina} · ${LIBROS_POR_PAGINA} por página</p>
+      <p class="texto-pagina">${texto_pagina}</p>
     </div>
     ${cuerpo}
     ${paginacion}`;
+  activar_portadas();
 }
 
 // ---------- detalle ----------
@@ -236,13 +294,16 @@ function pintar_detalle() {
   } else {
     const autor = nombre_de(estado.autores, libro.autor_id);
     cuerpo = `<article class="libro">
-      <div class="portada" aria-hidden="true"><span class="portada-raya"></span><span class="portada-nombre">${escapar(libro.nombre)}</span><span class="portada-autor">${escapar(autor)}</span></div>
+      <div class="portada" aria-hidden="true"><span class="portada-raya"></span><span class="portada-nombre">${escapar(libro.nombre)}</span><span class="portada-autor">${escapar(autor)}</span>${html_portada(libro, "portada-imagen")}</div>
       <div class="libro-datos">
         <p class="libro-id">ID ${escapar(libro.id)}</p>
         <h1 class="libro-titulo">${escapar(libro.nombre)}</h1>
         <dl class="ficha-tecnica">
           <div><dt>Autor</dt><dd>${escapar(autor)}</dd></div>
           <div><dt>Editorial</dt><dd>${escapar(nombre_de(estado.editoriales, libro.editorial_id))}</dd></div>
+          ${libro.categoria ? `<div><dt>Categoría</dt><dd>${escapar(libro.categoria)}</dd></div>` : ""}
+          ${libro.nivel_lectura ? `<div><dt>Nivel</dt><dd>${escapar(libro.nivel_lectura)}</dd></div>` : ""}
+          ${libro.isbn ? `<div><dt>ISBN</dt><dd class="mono">${escapar(libro.isbn)}</dd></div>` : ""}
         </dl>
         <div class="acciones">
           <a class="boton boton-secundario" href="#catalogo">Volver al catálogo</a>
@@ -251,6 +312,7 @@ function pintar_detalle() {
       </div></article>`;
   }
   contenido.innerHTML = `<nav class="migas" aria-label="Ruta"><a href="#catalogo">Catálogo</a><span class="separador" aria-hidden="true">/</span><span class="actual">${escapar(miga)}</span></nav>${cuerpo}`;
+  activar_portadas();
 }
 
 // ---------- iniciar sesión ----------
@@ -311,6 +373,7 @@ function cerrar_sesion() {
   guardar_token(null);
   estado.panel.aviso = ""; estado.panel.alerta = null;
   estado.panel.formulario = { ...FORMULARIO_VACIO }; estado.panel.errores = {}; estado.panel.aviso_formulario = "";
+  estado.recomendador = { gusto: "", pensando: false, resultados: null, error: "" };
   ir_a("#catalogo");
 }
 
@@ -394,6 +457,7 @@ function pintar_panel() {
       <p><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1f6b45" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>${escapar(p.aviso)}</p>
       <button class="boton-cerrar" type="button" data-accion="cerrar-avisos" aria-label="Cerrar aviso">×</button></div>` : ""}
     ${p.alerta ? texto_alerta(p.alerta) : ""}
+    <section class="recomendador" id="recomendador" aria-labelledby="titulo-recomendador">${html_recomendador()}</section>
     <div class="panel-cuerpo">
       <section class="tabla-libros" aria-labelledby="titulo-tabla">
         <div class="tabla-cabeza"><h2 id="titulo-tabla">En el catálogo</h2><span>${p.cargando ? "…" : p.libros.length} ${p.libros.length === 1 ? "libro" : "libros"}</span></div>
@@ -555,6 +619,68 @@ async function confirmar_baja() {
   await cargar_panel();
 }
 
+// ---------- recomendador del mostrador ----------
+
+function html_recomendador() {
+  const r = estado.recomendador;
+  let resultado = "";
+  if (r.pensando) {
+    resultado = `<p class="cargando-texto" role="status"><svg class="giro" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3eb7ea" stroke-width="3" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9"/></svg>Pensando…</p>`;
+  } else if (r.error) {
+    resultado = `<div class="error-formulario" role="alert">${escapar(r.error)}</div>`;
+  } else if (r.resultados && !r.resultados.length) {
+    resultado = '<p class="recomendaciones-vacio" role="status">No encontramos libros del catálogo para este lector. Prueba a describir su gusto de otra forma.</p>';
+  } else if (r.resultados) {
+    resultado = `<ol class="recomendaciones" aria-label="Recomendaciones">${r.resultados.map(x => `<li>
+      <a class="recomendacion-nombre" href="#libro-${escapar(x.libro_id)}">${escapar(x.nombre)}</a>
+      <p class="recomendacion-motivo">${escapar(x.motivo)}</p></li>`).join("")}</ol>`;
+  }
+  return `
+    <div><h2 id="titulo-recomendador">Recomendar a un lector</h2>
+      <p class="recomendador-bajada">Cuenta qué le gusta al lector y te sugerimos hasta 3 libros del catálogo.</p></div>
+    <form class="recomendador-form" id="form-recomendador" novalidate>
+      <div class="campo"><label for="gusto">¿Qué busca el lector?</label>
+        <textarea class="control control-gusto" id="gusto" rows="3" maxlength="300" placeholder="Le gustó Pedro Páramo, quiere algo corto y mexicano" ${r.pensando ? "disabled" : ""}>${escapar(r.gusto)}</textarea></div>
+      <button class="boton boton-primario" type="submit" ${r.pensando ? "disabled" : ""}>Recomendar</button>
+    </form>
+    <div aria-live="polite">${resultado}</div>`;
+}
+
+// Repinta solo la caja: así no se pierde lo que esté a medio escribir en el formulario de libros.
+function pintar_recomendador() {
+  const caja = document.getElementById("recomendador");
+  if (caja) caja.innerHTML = html_recomendador();
+}
+
+async function pedir_recomendaciones(evento) {
+  evento.preventDefault();
+  const r = estado.recomendador;
+  r.gusto = document.getElementById("gusto").value;
+  const largo = r.gusto.trim().length;
+  r.resultados = null;
+  if (largo < 3 || r.gusto.length > 300) {
+    r.error = "Escribe entre 3 y 300 caracteres sobre lo que busca el lector.";
+    pintar_recomendador(); document.getElementById("gusto").focus(); return;
+  }
+  r.error = ""; r.pensando = true;
+  pintar_recomendador();
+  let respuesta;
+  try {
+    respuesta = await pedir("POST", "/recomendaciones", { json: { gusto: r.gusto }, con_token: true });
+  } catch {
+    r.pensando = false;
+    r.error = "La biblioteca no responde. Revisa tu conexión e inténtalo otra vez.";
+    pintar_recomendador(); return;
+  }
+  r.pensando = false;
+  if (respuesta.codigo === 401) return;  // sesion_vencida() ya llevó a iniciar sesión
+  if (respuesta.codigo === 200) r.resultados = respuesta.datos;
+  else if (typeof respuesta.datos?.detail === "string") r.error = respuesta.datos.detail;  // 404, 502, 503, 504: el mensaje de la API
+  else if (respuesta.codigo === 422) r.error = "Escribe entre 3 y 300 caracteres sobre lo que busca el lector.";
+  else r.error = "No se pudo recomendar. Inténtalo otra vez.";
+  pintar_recomendador();
+}
+
 // ---------- eventos ----------
 
 document.addEventListener("click", evento => {
@@ -565,9 +691,16 @@ document.addEventListener("click", evento => {
   const p = estado.panel;
   const libro_de = () => p.libros.find(l => l.id === Number(objetivo.dataset.id));
   if (accion === "reintentar") navegar();
-  if (accion === "quitar-filtro") { c.filtro = ""; c.pagina = 1; cargar_catalogo(); }
-  if (accion === "anterior" && c.pagina > 1) { c.pagina -= 1; cargar_catalogo(); }
-  if (accion === "siguiente") { c.pagina += 1; cargar_catalogo(); }
+  if (accion === "quitar-filtro") { c.filtro = ""; c.pagina = 1; c.total = null; cargar_catalogo(); }
+  // Mientras carga no se cambia de página: así un doble clic no salta dos páginas ni llega a una vacía.
+  if (accion === "anterior" && !c.cargando && c.pagina > 1) { c.pagina -= 1; cargar_catalogo(); }
+  if (accion === "siguiente" && !c.cargando && !es_la_ultima_pagina()) { c.pagina += 1; cargar_catalogo(); }
+  if (accion === "volver-al-inicio" && !c.cargando && c.pagina > 1) {
+    c.pagina = 1;  // el filtro de autor se conserva
+    cargar_catalogo();
+    window.scrollTo(0, 0);
+    contenido.focus({ preventScroll: true });
+  }
   if (accion === "editar-desde-detalle" && estado.detalle.libro) {
     const l = estado.detalle.libro;
     p.formulario = { id: l.id, nombre: l.nombre, autor_id: String(l.autor_id), editorial_id: String(l.editorial_id) };
@@ -589,12 +722,15 @@ document.addEventListener("change", evento => {
   if (evento.target.id === "filtro-autor") {
     estado.catalogo.filtro = evento.target.value;
     estado.catalogo.pagina = 1;
+    estado.catalogo.total = null; // el total de antes era de otro filtro
     cargar_catalogo();
   }
 });
 
 // Al corregir un campo con error, se quita su marca sin repintar el formulario.
 document.addEventListener("input", evento => {
+  // El gusto se guarda al escribir: si el panel se repinta, el texto no se pierde.
+  if (evento.target.id === "gusto") { estado.recomendador.gusto = evento.target.value; return; }
   const campos = { "f-nombre": "nombre", "f-autor": "autor", "f-editorial": "editorial" };
   const campo = campos[evento.target.id];
   if (!campo || !estado.panel.errores[campo]) return;
@@ -606,6 +742,7 @@ document.addEventListener("input", evento => {
 document.addEventListener("submit", evento => {
   if (evento.target.id === "form-login") entrar(evento);
   if (evento.target.id === "form-libro") guardar_libro(evento);
+  if (evento.target.id === "form-recomendador") pedir_recomendaciones(evento);
 });
 
 document.addEventListener("keydown", evento => {

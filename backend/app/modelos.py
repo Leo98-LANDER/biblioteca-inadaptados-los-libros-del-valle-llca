@@ -41,6 +41,10 @@ class Libro(Base):
     nombre: Mapped[str] = mapped_column(String(200))
     autor_id: Mapped[int] = mapped_column(ForeignKey("autores.id"))
     editorial_id: Mapped[int] = mapped_column(ForeignKey("editoriales.id"))
+    # Opcionales: los libros dados de alta desde el panel pueden no tenerlos.
+    isbn: Mapped[str | None] = mapped_column(String(13), unique=True)
+    categoria: Mapped[str | None] = mapped_column(String(30))
+    nivel_lectura: Mapped[str | None] = mapped_column(String(20))
 
     autor: Mapped["Autor"] = relationship(back_populates="libros")
     editorial: Mapped["Editorial"] = relationship(back_populates="libros")
@@ -59,6 +63,9 @@ class Libro(Base):
             "nombre": self.nombre,
             "autor": {"id": self.autor.id, "nombre": self.autor.nombre},
             "editorial": {"id": self.editorial.id, "nombre": self.editorial.nombre},
+            "isbn": self.isbn,
+            "categoria": self.categoria,
+            "nivel_lectura": self.nivel_lectura,
         }
 
     def __repr__(self):

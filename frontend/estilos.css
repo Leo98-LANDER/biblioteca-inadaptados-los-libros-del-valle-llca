@@ -95,6 +95,12 @@ select.control { padding: 0 12px; }
 .ficha-etiqueta { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: var(--etiqueta); }
 .ficha-valor { font-size: 16px; font-weight: 500; }
 .ficha svg { flex: none; }
+.ficha-dato.categoria { flex: 1 1 170px; }
+/* Miniatura: el marcador (inicial sobre azul) queda debajo; la portada, si llega, lo tapa. */
+.miniatura { flex: none; position: relative; width: 44px; height: 66px; overflow: hidden; border-radius: 3px 6px 6px 3px; background: var(--tinta); display: flex; align-items: center; justify-content: center; }
+.miniatura-inicial { font-size: 20px; font-weight: 800; color: var(--amarillo); }
+.miniatura-imagen, .portada-imagen { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.2s; }
+.miniatura-imagen.cargada, .portada-imagen.cargada { opacity: 1; }
 .cargando { display: flex; flex-direction: column; gap: 8px; }
 .cargando-texto { margin: 0 0 4px; display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; }
 .giro { animation: girar 0.9s linear infinite; }
@@ -118,7 +124,7 @@ select.control { padding: 0 12px; }
 .migas .separador { color: var(--etiqueta); }
 .migas .actual { color: var(--tinta-suave); }
 .libro { display: flex; flex-wrap: wrap; gap: 40px; padding: 40px; background: #fff; border: 1px solid var(--borde); border-radius: 16px; }
-.portada { flex: 0 0 180px; height: 260px; border-radius: 6px 12px 12px 6px; background: var(--tinta); color: #fff; display: flex; flex-direction: column; justify-content: space-between; padding: 20px; }
+.portada { position: relative; overflow: hidden; flex: 0 0 180px; height: 260px; border-radius: 6px 12px 12px 6px; background: var(--tinta); color: #fff; display: flex; flex-direction: column; justify-content: space-between; padding: 20px; }
 .portada-raya { width: 40px; height: 6px; background: var(--amarillo); border-radius: 3px; }
 .portada-nombre { font-size: 22px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
 .portada-autor { font-size: 13px; font-weight: 600; color: var(--cian); }
@@ -184,6 +190,22 @@ td.acciones-fila { padding: 8px 16px; }
 .botones-formulario { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 4px; }
 .botones-formulario .boton-primario { flex: 1 1 140px; }
 
+/* Recomendador del mostrador */
+.recomendador { display: flex; flex-direction: column; gap: 16px; padding: 24px; background: #fff; border: 1px solid var(--borde); border-top: 6px solid var(--cian); border-radius: 12px; }
+.recomendador h2 { margin: 0; font-size: 22px; font-weight: 800; }
+.recomendador-bajada { margin: 4px 0 0; font-size: 15px; line-height: 1.5; color: var(--tinta-suave); }
+.recomendador-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.recomendador-form .campo { flex: 999 1 320px; }
+.recomendador-form .boton { flex: 1 1 160px; }
+.control-gusto { min-height: 96px; padding: 12px 14px; line-height: 1.5; resize: vertical; font-family: inherit; }
+.control:disabled { background: var(--fondo); cursor: not-allowed; }
+.recomendaciones { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; counter-reset: recomendacion; }
+.recomendaciones li { position: relative; padding: 14px 18px 14px 56px; background: var(--azul-claro); border-radius: 10px; counter-increment: recomendacion; }
+.recomendaciones li::before { content: counter(recomendacion); position: absolute; left: 16px; top: 14px; width: 28px; height: 28px; border-radius: 14px; background: var(--amarillo); color: var(--tinta); font-family: var(--mono); font-weight: 600; display: flex; align-items: center; justify-content: center; }
+.recomendacion-nombre { font-size: 17px; font-weight: 800; color: var(--tinta); }
+.recomendacion-motivo { margin: 4px 0 0; font-size: 15px; line-height: 1.5; color: var(--tinta-suave); }
+.recomendaciones-vacio { margin: 0; padding: 14px 18px; border: 2px dashed var(--borde-punteado); border-radius: 10px; color: var(--tinta-suave); }
+
 /* Confirmación de baja */
 .velo { position: fixed; inset: 0; background: rgba(38, 51, 108, 0.6); display: flex; align-items: flex-start; justify-content: center; padding: 160px 16px 16px; z-index: 10; overflow-y: auto; }
 .dialogo { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 14px; padding: 28px; background: #fff; border-radius: 16px; box-shadow: 0 24px 60px rgba(20, 26, 60, 0.35); }
@@ -202,6 +224,7 @@ td.acciones-fila { padding: 8px 16px; }
   .titulo { font-size: 32px; }
   .libro { padding: 24px; gap: 24px; }
   .portada { flex-basis: 100%; height: 200px; }
+  .portada-imagen { object-fit: contain; background: var(--tinta); }
   .libro-titulo { font-size: 34px; }
   .velo { padding-top: 64px; }
 }

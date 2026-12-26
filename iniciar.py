@@ -8,7 +8,7 @@ Pasos, en orden:
      Luego se vuelve a ejecutar con el Python de ese entorno.
   2. Si no existe backend/.env, lo copia de backend/.env.example con una CLAVE_SECRETA
      aleatoria y se detiene para que lo revises.
-  3. Crea la base si no existe, aplica las migraciones y siembra si está vacía.
+  3. Crea la base si no existe, aplica las migraciones y agrega los libros que falten.
   4. Levanta la API en http://127.0.0.1:8000 hasta que presiones Ctrl+C.
 
 Funciona igual en Windows, macOS y Linux. Solo usa la biblioteca estándar hasta el paso 1;
@@ -164,10 +164,11 @@ def preparar_base(configuracion, desde_cero: bool) -> None:
     command.upgrade(Config(str(BACKEND / "alembic.ini")), "head")
 
     with Sesion() as sesion:
-        if sembrar(sesion):
-            print("Datos de ejemplo sembrados.")
+        agregados = sembrar(sesion)
+        if agregados:
+            print(f"Se agregaron {agregados} libros al catálogo.")
         else:
-            print("La base ya tenía libros; no se volvió a sembrar.")
+            print("El catálogo ya estaba completo; no se agregó ningún libro.")
 
 
 # --- Paso 4: la API ----------------------------------------------------------------------------

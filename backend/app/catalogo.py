@@ -1,13 +1,20 @@
 from app.modelos import Libro
 from app.excepciones import LibroNoEncontradoError
 
+# Los valores que usa el catálogo de clásicos (backend/datos/catalogo_clasicos.json).
+CATEGORIAS = ("Narrativa", "Fantasía", "Ciencia ficción", "Terror y misterio", "Poesía", "Teatro", "Ensayo")
+NIVELES_DE_LECTURA = ("Secundaria", "Preparatoria", "Universidad")
+
 
 class Catalogo:
     def __init__(self, sesion):
         self._sesion = sesion
 
-    def agregar_libro(self, nombre, autor_id, editorial_id):
-        libro = Libro(nombre=nombre, autor_id=autor_id, editorial_id=editorial_id)
+    def agregar_libro(self, nombre, autor_id, editorial_id, isbn=None, categoria=None, nivel_lectura=None):
+        libro = Libro(
+            nombre=nombre, autor_id=autor_id, editorial_id=editorial_id,
+            isbn=isbn, categoria=categoria, nivel_lectura=nivel_lectura,
+        )
         self._sesion.add(libro)
         self._sesion.commit()
         return libro

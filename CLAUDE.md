@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 `iniciar.py` (en la raíz) es el punto de entrada: crea `backend/.venv` e instala
 `requirements.txt` si cambió (guarda un sha256 en `.venv/requisitos_instalados.sha256`), se vuelve a
 ejecutar con el Python de `.venv`, crea `backend/.env` desde `.env.example` si falta, crea la base,
-migra, siembra si está vacía y levanta uvicorn en 127.0.0.1:8000.
+migra, siembra (y agrega los clásicos que falten) y levanta uvicorn en 127.0.0.1:8000.
 
 ```powershell
 python iniciar.py                            # todo lo de arriba
@@ -23,7 +23,8 @@ de `.venv`: si instalas o actualizas un paquete, regenéralo con
 cd backend
 .venv\Scripts\Activate.ps1                   # activar el entorno (PowerShell)
 alembic upgrade head                         # crear o actualizar las tablas
-python semilla.py                            # sembrar (no repite si ya hay libros)
+python semilla.py                            # sembrar: agrega los libros que falten, nunca duplica
+python verificar_catalogo.py                 # re-verifica datos/catalogo_clasicos.json con Open Library (sale a internet, ~15 min)
 uvicorn app.api:app --reload                 # la API con recarga automática
 alembic revision --autogenerate -m "..."     # nueva migración a partir de app/modelos.py
 pytest                                       # todas las pruebas
@@ -52,7 +53,10 @@ frontend/             el sitio: index.html, estilos.css, app.js (sin build; lo s
 backend/
 ├── app/              el paquete de la API (se importa como app.<módulo>)
 ├── alembic/          migraciones; alembic.ini junto a esta carpeta
+├── datos/            catalogo_clasicos.json: metadatos de ~200 clásicos (sin texto de los libros)
+├── cache_portadas/   portadas descargadas de Open Library (en .gitignore; se regenera sola)
 ├── semilla.py        siembra de datos
+├── verificar_catalogo.py   verificación del catálogo contra Open Library → docs/verificacion-catalogo.md
 └── tests/
 ```
 
@@ -67,13 +71,15 @@ pone `alembic.ini` (`prepend_sys_path = %(here)s`) y lo pone uvicorn cuando se c
   `obtener_configuracion()` y crea su propio motor. No usa `config.set_main_option`, porque ahí un `%`
   de la contraseña rompería configparser. El `sqlalchemy.url` de `alembic.ini` es solo un marcador.
 - **`app/modelos.py`**: los modelos de SQLAlchemy 2 (`Mapped` / `mapped_column`): `Autor`, `Editorial`, `Libro`,
-  `Usuario`, `Prestamo` y `Bibliotecario`. `Prestamo` es la tabla intermedia entre `Usuario` y `Libro`, y
+  `Usuario`, `Prestamo` y `Bibliotecario`. `Libro` tiene además `isbn` (único), `categoria` y `nivel_lectura`,
+  los tres opcionales. `Prestamo` es la tabla intermedia entre `Usuario` y `Libro`, y
   `Libro.usuarios` y `Usuario.libros` son relaciones `viewonly` que pasan por ella. Hay que importar
   este módulo para que las tablas queden registradas en `Base.metadata`, y por eso `alembic/env.py` lo
   importa.
 - **`app/esquemas.py`**: los modelos de Pydantic de entrada y salida de la API (`LibroCrear`, `LibroLeer`,
   `LibrosActualizar`, `Token`).
-- **`app/catalogo.py`**: la clase `Catalogo` es la capa de lógica de negocio sobre una sesión. Lanza
+- **`app/catalogo.py`**: `CATEGORIAS` y `NIVELES_DE_LECTURA` (los valores válidos del catálogo), y la clase
+  `Catalogo`, la capa de lógica de negocio sobre una sesión. Lanza
   `LibroNoEncontradoError` (de `excepciones.py`), que `api.py` convierte en un HTTP 404.
 - **`app/seguridad.py`**: hashea contraseñas con bcrypt y genera y valida el JWT (python-jose, HS256;
   clave y minutos de vigencia salen de la configuración).
@@ -82,21 +88,46 @@ pone `alembic.ini` (`prepend_sys_path = %(here)s`) y lo pone uvicorn cuando se c
 - **`app/api.py`**: la app de FastAPI con el CRUD de `/libros` y `/login` (OAuth2 password flow: el
   `username` del formulario es el `correo` del bibliotecario). Las rutas que escriben (POST, PUT y
   DELETE) llevan `dependencies=gafete`; las que leen están abiertas. `GET /libros` filtra por
-  `autor_id`, ordena por id y luego recorta con `skip` y `limit` (de 1 a 100, por omisión 10).
-  `GET /autores` y `GET /editoriales` (abiertos, por id) existen para que el front muestre nombres.
+  `autor_id`, ordena por id y luego recorta con `skip` y `limit` (de 1 a 100, por omisión 10); el total con el filtro
+  va en el encabezado `X-Total-Libros` (`ENCABEZADO_TOTAL`), y el front lo usa para "Página 1 de 20 · 200 libros" y para
+  cambiar "Siguiente" por "Volver al inicio" en la última página (con una sola página, "Siguiente" queda desactivado).
+  `GET /autores` y `GET /editoriales` (abiertos, en orden alfabético por nombre) existen para que el front muestre nombres.
   La comprobación de vida es `GET /salud`. Al final del archivo, `app.mount("/", StaticFiles(...))`
-  sirve `frontend/`: tiene que quedar después de todas las rutas, porque atrapa todo lo que no coincidió.
+  sirve `frontend/` con `FrontSinCache` (un `StaticFiles` que pone `Cache-Control: no-cache`): tiene que quedar
+  después de todas las rutas, porque atrapa todo lo que no coincidió.
   El contrato completo (cuerpos, respuestas y mensajes de error exactos) está en `docs/contrato-api.md`:
   si cambias una ruta, un esquema o un mensaje, actualízalo.
+- **`app/ia.py`**: `recomendar(gusto, libros)` llama a Gemini con el SDK `google-genai`
+  (`models.generate_content`, `response_schema=RespuestaIA`, límite de 20 s y sin reintentos). Todo error
+  de la librería sale como `ErrorDelProveedorIA` (sin key → 503, tiempo agotado → 504, lo demás → 502).
+  `POST /recomendaciones` lo recibe con la dependencia `obtener_recomendador` y descarta los `libro_id`
+  que no existan. **Ninguna prueba llama a Gemini**: `conftest.py` bloquea `genai.Client` en todas, y las
+  pruebas cambian el recomendador con el fixture `recomendador_falso`.
+- **`app/portadas.py`**: `obtener_portada(isbn)` devuelve la ruta de la portada en `CARPETA_CACHE`
+  (`backend/cache_portadas/`), descargándola la primera vez de la Covers API de Open Library con `requests` (10 s de
+  límite). Si Open Library no tiene portada, deja un marcador `<isbn>.sin-portada` y no vuelve a preguntar en una semana.
+  Un error de red sale como `ErrorAlDescargarPortada` y no se anota. `GET /portadas/{isbn}` la recibe con la dependencia
+  `obtener_buscador_de_portadas`; solo acepta ISBN del catálogo (404 si no) y responde 404 sin portada y 502 si la red
+  falla. **Ninguna prueba descarga portadas**: `conftest.py` bloquea `requests.get` y manda la caché a `tmp_path`.
 - **`frontend/app.js`**: una sola página con rutas por hash (`#catalogo`, `#libro-<id>`,
   `#iniciar-sesion`, `#panel`). Guarda el token en `sessionStorage`; un 401 en una escritura lo borra
   y manda a iniciar sesión. Traduce los 422 (vienen en inglés) a mensajes en español por campo. Todo
-  dato de la API pasa por `escapar()` antes de ir a `innerHTML`.
-- **`semilla.py`** (fuera de `app/`): `sembrar(sesion)` mete autores, editoriales, 3 libros y a Ximena
-  Ruvalcaba (correo y contraseña de la configuración; la contraseña, hasheada). Si ya hay libros, no hace nada. Lo reusan las pruebas.
+  dato de la API pasa por `escapar()` antes de ir a `innerHTML`. Las portadas son `<img loading="lazy">` a
+  `/portadas/<isbn>` encima de un marcador de posición; `activar_portadas()` quita la imagen si no carga.
+  `cargar_catalogo()` numera sus peticiones (`ultima_peticion_catalogo`) e ignora la respuesta o el error de cualquiera
+  que no sea la última, para que un cambio rápido de autor no muestre libros de otro. Mientras carga, los botones de
+  página no hacen nada. Todo el código está dentro de un bloque `{ … }`: no deja variables globales.
+- **`semilla.py`** (fuera de `app/`): `sembrar(sesion)`, si la base está vacía, mete a Rulfo, Garro, sus
+  editoriales, 3 libros y a Ximena Ruvalcaba (correo y contraseña de la configuración; la contraseña, hasheada).
+  Luego `ampliar_catalogo()` agrega los libros de `datos/catalogo_clasicos.json` que falten (mismo nombre y autor =
+  mismo libro) y a los que ya estaban solo les llena ISBN, categoría y nivel si los tenían vacíos. Además cambia un
+  ISBN-10 por su ISBN-13 (`portadas.isbn_a_13`) y, si el libro tiene la editorial de relleno `EDITORIAL_DE_RELLENO`
+  ("Sin editorial registrada", de versiones anteriores), le pone la editorial y el ISBN del JSON; luego quita esa
+  editorial si ya nadie la usa. Lo editado a mano no lo toca. Nunca borra ni
+  duplica; devuelve cuántos libros agregó. Lo reusan las pruebas.
 
 Migraciones en `backend/alembic/versions/`: `b86bfae2b544` (esquema inicial) → `0fb6727d3e3d`
-(tabla `bibliotecarios`). Solo cambian el esquema; los datos los siembra `semilla.py`. Alembic no
+(tabla `bibliotecarios`) → `eaa9e6a143b3` (`isbn`, `categoria` y `nivel_lectura` en `libros`). Solo cambian el esquema; los datos los siembra `semilla.py`. Alembic no
 crea la base de datos en sí: si no existe, `app.basedatos.crear_base_si_no_existe()` la crea.
 
 ## Reglas del proyecto

@@ -1,0 +1,1807 @@
+{
+  "descripcion": "Metadatos de clásicos para el catálogo de la Biblioteca Inadaptados. Solo metadatos: ningún texto de los libros. Cada ISBN es de una edición en español registrada en Open Library (openlibrary.org); edicion_open_library es la clave de esa edición. La categoría y el nivel de lectura los asignó el proyecto.",
+  "fuente": "https://openlibrary.org",
+  "verificado_el": "2026-12-25",
+  "libros": [
+    {
+      "nombre": "Pedro Páramo",
+      "autor": "Juan Rulfo",
+      "editorial": "Fondo de Cultura Económica",
+      "isbn": "9788437502267",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL21626163M"
+    },
+    {
+      "nombre": "El llano en llamas",
+      "autor": "Juan Rulfo",
+      "editorial": "Fondo de Cultura Económica",
+      "isbn": "9789681602079",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL9172339M"
+    },
+    {
+      "nombre": "Los recuerdos del porvenir",
+      "autor": "Elena Garro",
+      "editorial": "Joaquín Mortiz",
+      "isbn": "9789682705670",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL9173585M"
+    },
+    {
+      "nombre": "El hobbit",
+      "autor": "J. R. R. Tolkien",
+      "editorial": "Minotauro",
+      "isbn": "9788445076736",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL31935416M"
+    },
+    {
+      "nombre": "La Comunidad del Anillo",
+      "autor": "J. R. R. Tolkien",
+      "editorial": "Minotauro",
+      "isbn": "9788445071403",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL9131874M"
+    },
+    {
+      "nombre": "Las dos torres",
+      "autor": "J. R. R. Tolkien",
+      "editorial": "Minotauro",
+      "isbn": "9788445070345",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL9131847M"
+    },
+    {
+      "nombre": "El retorno del rey",
+      "autor": "J. R. R. Tolkien",
+      "editorial": "Minotauro",
+      "isbn": "9788445071779",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL9131887M"
+    },
+    {
+      "nombre": "El Silmarillion",
+      "autor": "J. R. R. Tolkien",
+      "editorial": "Minotauro",
+      "isbn": "9788445013984",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL47181063M"
+    },
+    {
+      "nombre": "El sobrino del mago",
+      "autor": "C. S. Lewis",
+      "editorial": "Círculo de Lectores",
+      "isbn": "9788467215083",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL62695007M"
+    },
+    {
+      "nombre": "El león, la bruja y el armario",
+      "autor": "C. S. Lewis",
+      "editorial": "Destino",
+      "isbn": "9788408057031",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL9116329M"
+    },
+    {
+      "nombre": "El caballo y el muchacho",
+      "autor": "C. S. Lewis",
+      "editorial": "Destino",
+      "isbn": "9789703703661",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL13152207M"
+    },
+    {
+      "nombre": "El príncipe Caspian",
+      "autor": "C. S. Lewis",
+      "editorial": "Destino",
+      "isbn": "9788408059288",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL9466927M"
+    },
+    {
+      "nombre": "La travesía del Viajero del Alba",
+      "autor": "C. S. Lewis",
+      "editorial": "Destino",
+      "isbn": "9788408059295",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL9443592M"
+    },
+    {
+      "nombre": "La silla de plata",
+      "autor": "C. S. Lewis",
+      "editorial": "Destino",
+      "isbn": "9788408059998",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL9744465M"
+    },
+    {
+      "nombre": "La última batalla",
+      "autor": "C. S. Lewis",
+      "editorial": "Destino",
+      "isbn": "9788408062691",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL9688423M"
+    },
+    {
+      "nombre": "Harry Potter y la piedra filosofal",
+      "autor": "J. K. Rowling",
+      "editorial": "Emecé",
+      "isbn": "9788478885619",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL38565767M"
+    },
+    {
+      "nombre": "Harry Potter y la cámara secreta",
+      "autor": "J. K. Rowling",
+      "editorial": "Salamandra",
+      "isbn": "9788498386592",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL61067975M"
+    },
+    {
+      "nombre": "Harry Potter y el prisionero de Azkaban",
+      "autor": "J. K. Rowling",
+      "editorial": "Emecé",
+      "isbn": "9788478885633",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL61068558M"
+    },
+    {
+      "nombre": "Harry Potter y el cáliz de fuego",
+      "autor": "J. K. Rowling",
+      "editorial": "Salamandra",
+      "isbn": "9788498380200",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL9155299M"
+    },
+    {
+      "nombre": "Harry Potter y la Orden del Fénix",
+      "autor": "J. K. Rowling",
+      "editorial": "Salamandra",
+      "isbn": "9788498384468",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL26372640M"
+    },
+    {
+      "nombre": "Harry Potter y el misterio del príncipe",
+      "autor": "J. K. Rowling",
+      "editorial": "Salamandra",
+      "isbn": "9788498389289",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL34146355M"
+    },
+    {
+      "nombre": "Harry Potter y las reliquias de la Muerte",
+      "autor": "J. K. Rowling",
+      "editorial": "Turtleback Books",
+      "isbn": "9780606379298",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL61068813M"
+    },
+    {
+      "nombre": "La historia interminable",
+      "autor": "Michael Ende",
+      "editorial": "Círculo de Lectores",
+      "isbn": "9788422614685",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL26204799M"
+    },
+    {
+      "nombre": "Momo",
+      "autor": "Michael Ende",
+      "editorial": "Suma de Letras",
+      "isbn": "9788466309608",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL16355412M"
+    },
+    {
+      "nombre": "Alicia en el país de las maravillas",
+      "autor": "Lewis Carroll",
+      "editorial": "Independently Published",
+      "isbn": "9798713105099",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL48285825M"
+    },
+    {
+      "nombre": "Peter Pan",
+      "autor": "J. M. Barrie",
+      "editorial": "Alianza Editorial",
+      "isbn": "9788420602806",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL51017242M"
+    },
+    {
+      "nombre": "El maravilloso mago de Oz",
+      "autor": "L. Frank Baum",
+      "editorial": "Ediciones Gaviota",
+      "isbn": "9788439280026",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL22899697M"
+    },
+    {
+      "nombre": "Un mago de Terramar",
+      "autor": "Ursula K. Le Guin",
+      "editorial": "Minotauro",
+      "isbn": "9788445012093",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL36682027M"
+    },
+    {
+      "nombre": "El principito",
+      "autor": "Antoine de Saint-Exupéry",
+      "editorial": "El Gato de Hojalata",
+      "isbn": "9789877514308",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL29819040M"
+    },
+    {
+      "nombre": "Charlie y la fábrica de chocolate",
+      "autor": "Roald Dahl",
+      "editorial": "Alfaguara",
+      "isbn": "9788420447711",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL39480967M"
+    },
+    {
+      "nombre": "Coraline",
+      "autor": "Neil Gaiman",
+      "editorial": "Salamandra",
+      "isbn": "9788418637032",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL35207677M"
+    },
+    {
+      "nombre": "Percy Jackson y el ladrón del rayo",
+      "autor": "Rick Riordan",
+      "editorial": "Salamandra",
+      "isbn": "9788498382365",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL25440625M"
+    },
+    {
+      "nombre": "Luces del norte",
+      "autor": "Philip Pullman",
+      "editorial": "Ediciones B",
+      "isbn": "9788466636223",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL13275751M"
+    },
+    {
+      "nombre": "Eragon",
+      "autor": "Christopher Paolini",
+      "editorial": "Roca Editorial",
+      "isbn": "9788496284449",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL9153798M"
+    },
+    {
+      "nombre": "El nombre del viento",
+      "autor": "Patrick Rothfuss",
+      "editorial": "Plaza & Janés",
+      "isbn": "9789506441746",
+      "categoria": "Fantasía",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL35632564M"
+    },
+    {
+      "nombre": "Viaje al centro de la Tierra",
+      "autor": "Julio Verne",
+      "editorial": "iUniverse.com",
+      "isbn": "9781583487808",
+      "categoria": "Ciencia ficción",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL9413420M"
+    },
+    {
+      "nombre": "Veinte mil leguas de viaje submarino",
+      "autor": "Julio Verne",
+      "editorial": "Alianza Editorial",
+      "isbn": "9788420617220",
+      "categoria": "Ciencia ficción",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL13191431M"
+    },
+    {
+      "nombre": "La máquina del tiempo",
+      "autor": "H. G. Wells",
+      "editorial": "Sportula",
+      "isbn": "9788415988762",
+      "categoria": "Ciencia ficción",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL39200420M"
+    },
+    {
+      "nombre": "La guerra de los mundos",
+      "autor": "H. G. Wells",
+      "editorial": "Booket",
+      "isbn": "9788408059226",
+      "categoria": "Ciencia ficción",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL9116348M"
+    },
+    {
+      "nombre": "Fahrenheit 451",
+      "autor": "Ray Bradbury",
+      "editorial": "Plaza & Janés",
+      "isbn": "9788401421105",
+      "categoria": "Ciencia ficción",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL32062901M"
+    },
+    {
+      "nombre": "1984",
+      "autor": "George Orwell",
+      "editorial": "Nova",
+      "isbn": "9788419260154",
+      "categoria": "Ciencia ficción",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL48275650M"
+    },
+    {
+      "nombre": "Un mundo feliz",
+      "autor": "Aldous Huxley",
+      "editorial": "Cátedra",
+      "isbn": "9788437631370",
+      "categoria": "Ciencia ficción",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL26426664M"
+    },
+    {
+      "nombre": "Yo, robot",
+      "autor": "Isaac Asimov",
+      "editorial": "Edhasa",
+      "isbn": "9788435015745",
+      "categoria": "Ciencia ficción",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL9129665M"
+    },
+    {
+      "nombre": "Fundación",
+      "autor": "Isaac Asimov",
+      "editorial": "Plaza & Janés",
+      "isbn": "9788401929212",
+      "categoria": "Ciencia ficción",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL50522332M"
+    },
+    {
+      "nombre": "Dune",
+      "autor": "Frank Herbert",
+      "editorial": "Penguin Random House Grupo Editorial",
+      "isbn": "9788466363402",
+      "categoria": "Ciencia ficción",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL50732450M"
+    },
+    {
+      "nombre": "¿Sueñan los androides con ovejas eléctricas?",
+      "autor": "Philip K. Dick",
+      "editorial": "Cátedra",
+      "isbn": "9788437634555",
+      "categoria": "Ciencia ficción",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL26510968M"
+    },
+    {
+      "nombre": "El juego de Ender",
+      "autor": "Orson Scott Card",
+      "editorial": "Zeta Bolsillo",
+      "isbn": "9788498720068",
+      "categoria": "Ciencia ficción",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL26197230M"
+    },
+    {
+      "nombre": "La mano izquierda de la oscuridad",
+      "autor": "Ursula K. Le Guin",
+      "editorial": "Booket",
+      "isbn": "9788445076781",
+      "categoria": "Ciencia ficción",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL47362576M"
+    },
+    {
+      "nombre": "Los juegos del hambre",
+      "autor": "Suzanne Collins",
+      "editorial": "Molino",
+      "isbn": "9788498675399",
+      "categoria": "Ciencia ficción",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL39475933M"
+    },
+    {
+      "nombre": "El dador",
+      "autor": "Lois Lowry",
+      "editorial": "Editorial Everest, S. A.",
+      "isbn": "9788424192877",
+      "categoria": "Ciencia ficción",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL9118674M"
+    },
+    {
+      "nombre": "Guía del autoestopista galáctico",
+      "autor": "Douglas Adams",
+      "editorial": "Anagrama",
+      "isbn": "9788433973108",
+      "categoria": "Ciencia ficción",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL42865578M"
+    },
+    {
+      "nombre": "La invención de Morel",
+      "autor": "Adolfo Bioy Casares",
+      "editorial": "Emecé",
+      "isbn": "9789500426831",
+      "categoria": "Ciencia ficción",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL32114260M"
+    },
+    {
+      "nombre": "Flores para Algernon",
+      "autor": "Daniel Keyes",
+      "editorial": "Ediciones SM",
+      "isbn": "9788467503487",
+      "categoria": "Ciencia ficción",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL13276657M"
+    },
+    {
+      "nombre": "Frankenstein",
+      "autor": "Mary Shelley",
+      "editorial": "Editorial Planeta",
+      "isbn": "9788445019795",
+      "categoria": "Terror y misterio",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL62694929M"
+    },
+    {
+      "nombre": "Drácula",
+      "autor": "Bram Stoker",
+      "editorial": "Plaza & Janés",
+      "isbn": "9788401492006",
+      "categoria": "Terror y misterio",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL28177146M"
+    },
+    {
+      "nombre": "El extraño caso del Dr. Jekyll y Mr. Hyde",
+      "autor": "Robert Louis Stevenson",
+      "editorial": "Ediciones MAAN",
+      "isbn": "9786077200017",
+      "categoria": "Terror y misterio",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL37752176M"
+    },
+    {
+      "nombre": "Narraciones extraordinarias",
+      "autor": "Edgar Allan Poe",
+      "editorial": "Agebe",
+      "isbn": "9789871165124",
+      "categoria": "Terror y misterio",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL9199607M"
+    },
+    {
+      "nombre": "El fantasma de Canterville",
+      "autor": "Oscar Wilde",
+      "editorial": "Alianza Editorial",
+      "isbn": "9788420646114",
+      "categoria": "Terror y misterio",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL13192239M"
+    },
+    {
+      "nombre": "El sabueso de los Baskerville",
+      "autor": "Arthur Conan Doyle",
+      "editorial": "Alianza Editorial",
+      "isbn": "9788420665689",
+      "categoria": "Terror y misterio",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL50530327M"
+    },
+    {
+      "nombre": "Asesinato en el Orient Express",
+      "autor": "Agatha Christie",
+      "editorial": "RBA",
+      "isbn": "9788478712090",
+      "categoria": "Terror y misterio",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL9142141M"
+    },
+    {
+      "nombre": "Diez negritos",
+      "autor": "Agatha Christie",
+      "editorial": "Planeta DeAgostini",
+      "isbn": "9789504916093",
+      "categoria": "Terror y misterio",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL37823892M"
+    },
+    {
+      "nombre": "El nombre de la rosa",
+      "autor": "Umberto Eco",
+      "editorial": "Debolsillo",
+      "isbn": "9789872060954",
+      "categoria": "Terror y misterio",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL9199745M"
+    },
+    {
+      "nombre": "Otra vuelta de tuerca",
+      "autor": "Henry James",
+      "editorial": "Siruela",
+      "isbn": "9788478447039",
+      "categoria": "Terror y misterio",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL28941218M"
+    },
+    {
+      "nombre": "El fantasma de la ópera",
+      "autor": "Gaston Leroux",
+      "editorial": "Colton Book Imports",
+      "isbn": "9788423970780",
+      "categoria": "Terror y misterio",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL13219684M"
+    },
+    {
+      "nombre": "Rebeca",
+      "autor": "Daphne du Maurier",
+      "editorial": "Plaza & Janés",
+      "isbn": "9788401462726",
+      "categoria": "Terror y misterio",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL22931953M"
+    },
+    {
+      "nombre": "Aura",
+      "autor": "Carlos Fuentes",
+      "editorial": "Farrar, Straus and Giroux",
+      "isbn": "9780374511715",
+      "categoria": "Terror y misterio",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL5184301M"
+    },
+    {
+      "nombre": "Cuentos de amor, de locura y de muerte",
+      "autor": "Horacio Quiroga",
+      "editorial": "Altamira",
+      "isbn": "9789509956940",
+      "categoria": "Terror y misterio",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL13003633M"
+    },
+    {
+      "nombre": "La sombra del viento",
+      "autor": "Carlos Ruiz Zafón",
+      "editorial": "Booket",
+      "isbn": "9788408163435",
+      "categoria": "Terror y misterio",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL37070014M"
+    },
+    {
+      "nombre": "Don Quijote de la Mancha",
+      "autor": "Miguel de Cervantes",
+      "editorial": "El Sol",
+      "isbn": "9788479690632",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL26643705M"
+    },
+    {
+      "nombre": "Lazarillo de Tormes",
+      "autor": "Anónimo",
+      "editorial": "Agebe",
+      "isbn": "9789871165063",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL13196664M"
+    },
+    {
+      "nombre": "El conde Lucanor",
+      "autor": "Don Juan Manuel",
+      "editorial": "Lectorum",
+      "isbn": "9788421618615",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL13217622M"
+    },
+    {
+      "nombre": "La vida del Buscón",
+      "autor": "Francisco de Quevedo",
+      "editorial": "Morfeo",
+      "isbn": "9788412186444",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL51162224M"
+    },
+    {
+      "nombre": "Marianela",
+      "autor": "Benito Pérez Galdós",
+      "editorial": "Santillana",
+      "isbn": "9788497130202",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL9546231M"
+    },
+    {
+      "nombre": "La Regenta",
+      "autor": "Leopoldo Alas «Clarín»",
+      "editorial": "Austral",
+      "isbn": "9788467033656",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL47440147M"
+    },
+    {
+      "nombre": "San Manuel Bueno, mártir",
+      "autor": "Miguel de Unamuno",
+      "editorial": "Espasa-Calpe",
+      "isbn": "9788423995882",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL47736875M"
+    },
+    {
+      "nombre": "La familia de Pascual Duarte",
+      "autor": "Camilo José Cela",
+      "editorial": "Destino",
+      "isbn": "9788423307326",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL48577274M"
+    },
+    {
+      "nombre": "Nada",
+      "autor": "Carmen Laforet",
+      "editorial": "Modern Library",
+      "isbn": "9780812977714",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL8021222M"
+    },
+    {
+      "nombre": "El camino",
+      "autor": "Miguel Delibes",
+      "editorial": "Alfaguara",
+      "isbn": "9788420406725",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL43244684M"
+    },
+    {
+      "nombre": "El capitán Alatriste",
+      "autor": "Arturo Pérez-Reverte",
+      "editorial": "Penguin Random House Grupo Editorial",
+      "isbn": "9788466328449",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL34015199M"
+    },
+    {
+      "nombre": "Manolito Gafotas",
+      "autor": "Elvira Lindo",
+      "editorial": "Alfaguara",
+      "isbn": "9788420448565",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL25895659M"
+    },
+    {
+      "nombre": "Soldados de Salamina",
+      "autor": "Javier Cercas",
+      "editorial": "Cátedra",
+      "isbn": "9788437637242",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL26381269M"
+    },
+    {
+      "nombre": "La muerte de Artemio Cruz",
+      "autor": "Carlos Fuentes",
+      "editorial": "Fondo de Cultura Económica",
+      "isbn": "9789681609726",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL18378907M"
+    },
+    {
+      "nombre": "Los de abajo",
+      "autor": "Mariano Azuela",
+      "editorial": "Harrap",
+      "isbn": "9780245519192",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL18923539M"
+    },
+    {
+      "nombre": "Como agua para chocolate",
+      "autor": "Laura Esquivel",
+      "editorial": "Editorial Planeta Mexicana",
+      "isbn": "9789684061408",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL1677633M"
+    },
+    {
+      "nombre": "Las batallas en el desierto",
+      "autor": "José Emilio Pacheco",
+      "editorial": "Ediciones Era",
+      "isbn": "9789684110526",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL9174271M"
+    },
+    {
+      "nombre": "Arráncame la vida",
+      "autor": "Ángeles Mastretta",
+      "editorial": "Vintage Books",
+      "isbn": "9780679761006",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL11129238M"
+    },
+    {
+      "nombre": "Confabulario",
+      "autor": "Juan José Arreola",
+      "editorial": "Joaquín Mortiz",
+      "isbn": "9789682700705",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL2660722M"
+    },
+    {
+      "nombre": "Balún Canán",
+      "autor": "Rosario Castellanos",
+      "editorial": "Fondo de Cultura Económica",
+      "isbn": "9789681607296",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL9172379M"
+    },
+    {
+      "nombre": "Los detectives salvajes",
+      "autor": "Roberto Bolaño",
+      "editorial": "Anagrama",
+      "isbn": "9788433966636",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL9129009M"
+    },
+    {
+      "nombre": "Cien años de soledad",
+      "autor": "Gabriel García Márquez",
+      "editorial": "Santillana",
+      "isbn": "9788420471839",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL9116617M"
+    },
+    {
+      "nombre": "Crónica de una muerte anunciada",
+      "autor": "Gabriel García Márquez",
+      "editorial": "Debolsillo",
+      "isbn": "9788497592437",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL22146839M"
+    },
+    {
+      "nombre": "Relato de un náufrago",
+      "autor": "Gabriel García Márquez",
+      "editorial": "Norma",
+      "isbn": "9789580436447",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL9614312M"
+    },
+    {
+      "nombre": "Ficciones",
+      "autor": "Jorge Luis Borges",
+      "editorial": "Emecé",
+      "isbn": "9789500428446",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL47800257M"
+    },
+    {
+      "nombre": "El Aleph",
+      "autor": "Jorge Luis Borges",
+      "editorial": "Sol 90",
+      "isbn": "9788495594112",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL37789016M"
+    },
+    {
+      "nombre": "Rayuela",
+      "autor": "Julio Cortázar",
+      "editorial": "Alfaguara",
+      "isbn": "9789681902001",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL47684105M"
+    },
+    {
+      "nombre": "Bestiario",
+      "autor": "Julio Cortázar",
+      "editorial": "Sudamericana",
+      "isbn": "9788466331845",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL26899023M"
+    },
+    {
+      "nombre": "La ciudad y los perros",
+      "autor": "Mario Vargas Llosa",
+      "editorial": "Seix Barral",
+      "isbn": "9788432220630",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL12986660M"
+    },
+    {
+      "nombre": "El túnel",
+      "autor": "Ernesto Sabato",
+      "editorial": "Seix Barral",
+      "isbn": "9789686941210",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL40216772M"
+    },
+    {
+      "nombre": "La casa de los espíritus",
+      "autor": "Isabel Allende",
+      "editorial": "Debolsillo",
+      "isbn": "9789586392297",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL42985904M"
+    },
+    {
+      "nombre": "Doña Bárbara",
+      "autor": "Rómulo Gallegos",
+      "editorial": "Random House",
+      "isbn": "9780307472304",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL17101420M"
+    },
+    {
+      "nombre": "Cuentos de la selva",
+      "autor": "Horacio Quiroga",
+      "editorial": "Nacional El Editorial",
+      "isbn": "9789806423862",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL13166878M"
+    },
+    {
+      "nombre": "El señor presidente",
+      "autor": "Miguel Ángel Asturias",
+      "editorial": "Penguin Random House Grupo Editorial",
+      "isbn": "9788420454436",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL30203671M"
+    },
+    {
+      "nombre": "El reino de este mundo",
+      "autor": "Alejo Carpentier",
+      "editorial": "Lectorum",
+      "isbn": "9786074571240",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL26326956M"
+    },
+    {
+      "nombre": "La tregua",
+      "autor": "Mario Benedetti",
+      "editorial": "Punto de Lectura",
+      "isbn": "9789707311169",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL9179755M"
+    },
+    {
+      "nombre": "Robinson Crusoe",
+      "autor": "Daniel Defoe",
+      "editorial": "RBA",
+      "isbn": "9788447303199",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL32836836M"
+    },
+    {
+      "nombre": "Los viajes de Gulliver",
+      "autor": "Jonathan Swift",
+      "editorial": "Edival-Alfredo Ortells",
+      "isbn": "9788474040432",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL40204694M"
+    },
+    {
+      "nombre": "Orgullo y prejuicio",
+      "autor": "Jane Austen",
+      "editorial": "Ediciones B",
+      "isbn": "9788490702383",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL34892003M"
+    },
+    {
+      "nombre": "Jane Eyre",
+      "autor": "Charlotte Brontë",
+      "editorial": "Cátedra",
+      "isbn": "9788437614496",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL60467101M"
+    },
+    {
+      "nombre": "Oliver Twist",
+      "autor": "Charles Dickens",
+      "editorial": "Alianza Editorial",
+      "isbn": "9788491040958",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL27934802M"
+    },
+    {
+      "nombre": "Canción de Navidad",
+      "autor": "Charles Dickens",
+      "editorial": "Vicens Vives",
+      "isbn": "9788431628109",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL9345112M"
+    },
+    {
+      "nombre": "Mujercitas",
+      "autor": "Louisa May Alcott",
+      "editorial": "Penguin Random House Grupo Editorial",
+      "isbn": "9788491050476",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL28822667M"
+    },
+    {
+      "nombre": "Moby Dick",
+      "autor": "Herman Melville",
+      "editorial": "Panamericana Editorial",
+      "isbn": "9789583001215",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL13069874M"
+    },
+    {
+      "nombre": "Las aventuras de Tom Sawyer",
+      "autor": "Mark Twain",
+      "editorial": "Ediciones Leyenda",
+      "isbn": "9789685146470",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL37736704M"
+    },
+    {
+      "nombre": "El gran Gatsby",
+      "autor": "F. Scott Fitzgerald",
+      "editorial": "Editorial Digital",
+      "isbn": "9789977584102",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL27978955M"
+    },
+    {
+      "nombre": "Matar a un ruiseñor",
+      "autor": "Harper Lee",
+      "editorial": "Debolsillo",
+      "isbn": "9788484508557",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL60438323M"
+    },
+    {
+      "nombre": "El guardián entre el centeno",
+      "autor": "J. D. Salinger",
+      "editorial": "Alianza Editorial",
+      "isbn": "9788420634098",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL59887262M"
+    },
+    {
+      "nombre": "De ratones y hombres",
+      "autor": "John Steinbeck",
+      "editorial": "Edhasa",
+      "isbn": "9788435018630",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL26419075M"
+    },
+    {
+      "nombre": "La perla",
+      "autor": "John Steinbeck",
+      "editorial": "Edhasa",
+      "isbn": "9789509009004",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL9139635M"
+    },
+    {
+      "nombre": "El viejo y el mar",
+      "autor": "Ernest Hemingway",
+      "editorial": "Paneta",
+      "isbn": "9788432033568",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL37829055M"
+    },
+    {
+      "nombre": "Los hermanos Karamázov",
+      "autor": "Fiódor Dostoievski",
+      "editorial": "Grupo Editorial Tomo",
+      "isbn": "9789706668486",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL31897459M"
+    },
+    {
+      "nombre": "Ana Karenina",
+      "autor": "León Tolstói",
+      "editorial": "Edimat Libros",
+      "isbn": "9788484036555",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL9145698M"
+    },
+    {
+      "nombre": "Madame Bovary",
+      "autor": "Gustave Flaubert",
+      "editorial": "Edimat Libros",
+      "isbn": "9788484035817",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL13323173M"
+    },
+    {
+      "nombre": "Los miserables",
+      "autor": "Victor Hugo",
+      "editorial": "Booket",
+      "isbn": "9788408054023",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL9572894M"
+    },
+    {
+      "nombre": "El conde de Montecristo",
+      "autor": "Alejandro Dumas",
+      "editorial": "Punto de Lectura",
+      "isbn": "9788466307383",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL9133978M"
+    },
+    {
+      "nombre": "Los tres mosqueteros",
+      "autor": "Alejandro Dumas",
+      "editorial": "Plutón Ediciones",
+      "isbn": "9788419087867",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL60549090M"
+    },
+    {
+      "nombre": "La metamorfosis",
+      "autor": "Franz Kafka",
+      "editorial": "Independently Published",
+      "isbn": "9798507494323",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL48899749M"
+    },
+    {
+      "nombre": "El proceso",
+      "autor": "Franz Kafka",
+      "editorial": "Debolsillo",
+      "isbn": "9788497592819",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL13361998M"
+    },
+    {
+      "nombre": "La peste",
+      "autor": "Albert Camus",
+      "editorial": "Editorial Hermes",
+      "isbn": "9789684460188",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL22901139M"
+    },
+    {
+      "nombre": "Siddhartha",
+      "autor": "Hermann Hesse",
+      "editorial": "Editorial Nomos S.A.",
+      "isbn": "9789586392938",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL32141820M"
+    },
+    {
+      "nombre": "Sin novedad en el frente",
+      "autor": "Erich Maria Remarque",
+      "editorial": "Editorial Porrúa",
+      "isbn": "9789700709376",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL32142143M"
+    },
+    {
+      "nombre": "El diario de Ana Frank",
+      "autor": "Ana Frank",
+      "editorial": "Selector",
+      "isbn": "9781681653655",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL40296399M"
+    },
+    {
+      "nombre": "El niño con el pijama de rayas",
+      "autor": "John Boyne",
+      "editorial": "Salamandra",
+      "isbn": "9788498380798",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL23123079M"
+    },
+    {
+      "nombre": "La ladrona de libros",
+      "autor": "Markus Zusak",
+      "editorial": "Debolsillo",
+      "isbn": "9788499088075",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL62696129M"
+    },
+    {
+      "nombre": "El señor de las moscas",
+      "autor": "William Golding",
+      "editorial": "Alianza Editorial",
+      "isbn": "9788420666570",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL9117526M"
+    },
+    {
+      "nombre": "La isla del tesoro",
+      "autor": "Robert Louis Stevenson",
+      "editorial": "Penguin Random House Grupo Editorial",
+      "isbn": "9788491056034",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL63896389M"
+    },
+    {
+      "nombre": "El libro de la selva",
+      "autor": "Rudyard Kipling",
+      "editorial": "Editorial Gustavo Gili",
+      "isbn": "9788425202391",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL13222582M"
+    },
+    {
+      "nombre": "Colmillo blanco",
+      "autor": "Jack London",
+      "editorial": "Espasa-Calpe",
+      "isbn": "9788423990306",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL13219863M"
+    },
+    {
+      "nombre": "El corazón de las tinieblas",
+      "autor": "Joseph Conrad",
+      "editorial": "Lumen",
+      "isbn": "9788426401014",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL13225911M"
+    },
+    {
+      "nombre": "El perfume",
+      "autor": "Patrick Süskind",
+      "editorial": "RBA",
+      "isbn": "9788447300013",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL29488916M"
+    },
+    {
+      "nombre": "El alquimista",
+      "autor": "Paulo Coelho",
+      "editorial": "Grijalbo",
+      "isbn": "9789700512471",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL9178260M"
+    },
+    {
+      "nombre": "Ensayo sobre la ceguera",
+      "autor": "José Saramago",
+      "editorial": "Santillana",
+      "isbn": "9788495501073",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL9153039M"
+    },
+    {
+      "nombre": "Heidi",
+      "autor": "Johanna Spyri",
+      "editorial": "Everest De Ediciones Y Distribucion",
+      "isbn": "9788402086952",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL13187978M"
+    },
+    {
+      "nombre": "Ana de las Tejas Verdes",
+      "autor": "Lucy Maud Montgomery",
+      "editorial": "Duomo ediciones",
+      "isbn": "9788418128950",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL37861774M"
+    },
+    {
+      "nombre": "La vuelta al mundo en ochenta días",
+      "autor": "Julio Verne",
+      "editorial": "Salvat",
+      "isbn": "9788447148561",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL38240150M"
+    },
+    {
+      "nombre": "El retrato de Dorian Gray",
+      "autor": "Oscar Wilde",
+      "editorial": "Debolsillo",
+      "isbn": "9786073117364",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL44781670M"
+    },
+    {
+      "nombre": "Rebelión en la granja",
+      "autor": "George Orwell",
+      "editorial": "Editorial Planeta",
+      "isbn": "9786070782633",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL37622878M"
+    },
+    {
+      "nombre": "El mundo de Sofía",
+      "autor": "Jostein Gaarder",
+      "editorial": "Siruela",
+      "isbn": "9788498414516",
+      "categoria": "Narrativa",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL25894903M"
+    },
+    {
+      "nombre": "Poema de mio Cid",
+      "autor": "Anónimo",
+      "editorial": "Santillana",
+      "isbn": "9788429448870",
+      "categoria": "Poesía",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL13230107M"
+    },
+    {
+      "nombre": "Coplas por la muerte de su padre",
+      "autor": "Jorge Manrique",
+      "editorial": "Castalia",
+      "isbn": "9788470394171",
+      "categoria": "Poesía",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL1825181M"
+    },
+    {
+      "nombre": "Rimas y leyendas",
+      "autor": "Gustavo Adolfo Bécquer",
+      "editorial": "Espasa-Calpe",
+      "isbn": "9788423900039",
+      "categoria": "Poesía",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL35352451M"
+    },
+    {
+      "nombre": "Campos de Castilla",
+      "autor": "Antonio Machado",
+      "editorial": "Cálamo",
+      "isbn": "9788496932746",
+      "categoria": "Poesía",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL30726955M"
+    },
+    {
+      "nombre": "Romancero gitano",
+      "autor": "Federico García Lorca",
+      "editorial": "Plutón Ediciones",
+      "isbn": "9788417079338",
+      "categoria": "Poesía",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL47117314M"
+    },
+    {
+      "nombre": "Platero y yo",
+      "autor": "Juan Ramón Jiménez",
+      "editorial": "Corporación Lucemar C.A.",
+      "isbn": "9789807716031",
+      "categoria": "Poesía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL60565319M"
+    },
+    {
+      "nombre": "Veinte poemas de amor y una canción desesperada",
+      "autor": "Pablo Neruda",
+      "editorial": "Opoca",
+      "isbn": "9789706271877",
+      "categoria": "Poesía",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL33336303M"
+    },
+    {
+      "nombre": "Canto general",
+      "autor": "Pablo Neruda",
+      "editorial": "Debolsillo",
+      "isbn": "9781400099641",
+      "categoria": "Poesía",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL8364671M"
+    },
+    {
+      "nombre": "Desolación",
+      "autor": "Gabriela Mistral",
+      "editorial": "Premià Editora",
+      "isbn": "9789684341449",
+      "categoria": "Poesía",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL2822647M"
+    },
+    {
+      "nombre": "Azul",
+      "autor": "Rubén Darío",
+      "editorial": "CreateSpace",
+      "isbn": "9781539785385",
+      "categoria": "Poesía",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL55947567M"
+    },
+    {
+      "nombre": "Los heraldos negros",
+      "autor": "César Vallejo",
+      "editorial": "Anaya & M. Muchnik",
+      "isbn": "9788479790295",
+      "categoria": "Poesía",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL829170M"
+    },
+    {
+      "nombre": "Piedra de sol",
+      "autor": "Octavio Paz",
+      "editorial": "Mondadori",
+      "isbn": "9788439702146",
+      "categoria": "Poesía",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL98096M"
+    },
+    {
+      "nombre": "Muerte sin fin",
+      "autor": "José Gorostiza",
+      "editorial": "Consejo Nacional para la Cultura y las Artes",
+      "isbn": "9786074551174",
+      "categoria": "Poesía",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL30471857M"
+    },
+    {
+      "nombre": "Nuevo recuento de poemas",
+      "autor": "Jaime Sabines",
+      "editorial": "Joaquín Mortiz",
+      "isbn": "9789682700910",
+      "categoria": "Poesía",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL14635996M"
+    },
+    {
+      "nombre": "Versos sencillos",
+      "autor": "José Martí",
+      "editorial": "Arte Público Press",
+      "isbn": "9781558852181",
+      "categoria": "Poesía",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL675972M"
+    },
+    {
+      "nombre": "Martín Fierro",
+      "autor": "José Hernández",
+      "editorial": "Linkgua US",
+      "isbn": "9788496290020",
+      "categoria": "Poesía",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL9153806M"
+    },
+    {
+      "nombre": "El rayo que no cesa",
+      "autor": "Miguel Hernández",
+      "editorial": "SIAL Ediciones",
+      "isbn": "9788495498519",
+      "categoria": "Poesía",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL3755017M"
+    },
+    {
+      "nombre": "Altazor",
+      "autor": "Vicente Huidobro",
+      "editorial": "Visor",
+      "isbn": "9788470530913",
+      "categoria": "Poesía",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL5137558M"
+    },
+    {
+      "nombre": "Primero sueño",
+      "autor": "Sor Juana Inés de la Cruz",
+      "editorial": "Losada",
+      "isbn": "9789500306263",
+      "categoria": "Poesía",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL12952309M"
+    },
+    {
+      "nombre": "La Ilíada",
+      "autor": "Homero",
+      "editorial": "Independently Published",
+      "isbn": "9798742809807",
+      "categoria": "Poesía",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL34286473M"
+    },
+    {
+      "nombre": "La Divina Comedia",
+      "autor": "Dante Alighieri",
+      "editorial": "Editorial de la Universidad de Puerto Rico",
+      "isbn": "9780847703869",
+      "categoria": "Poesía",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL8246806M"
+    },
+    {
+      "nombre": "Hojas de hierba",
+      "autor": "Walt Whitman",
+      "editorial": "Juárez",
+      "isbn": "9788491816966",
+      "categoria": "Poesía",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL49352994M"
+    },
+    {
+      "nombre": "Las flores del mal",
+      "autor": "Charles Baudelaire",
+      "editorial": "Grupo Editorial Tomo",
+      "isbn": "9789706665669",
+      "categoria": "Poesía",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL26265701M"
+    },
+    {
+      "nombre": "El profeta",
+      "autor": "Khalil Gibran",
+      "editorial": "Edimat Libros",
+      "isbn": "9788484034117",
+      "categoria": "Poesía",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL9145666M"
+    },
+    {
+      "nombre": "Edipo rey",
+      "autor": "Sófocles",
+      "editorial": "Editorial Biblos",
+      "isbn": "9789561115552",
+      "categoria": "Teatro",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL9149140M"
+    },
+    {
+      "nombre": "Antígona",
+      "autor": "Sófocles",
+      "editorial": "Quadrata",
+      "isbn": "9789871139217",
+      "categoria": "Teatro",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL13196376M"
+    },
+    {
+      "nombre": "Hamlet",
+      "autor": "William Shakespeare",
+      "editorial": "Libros del Zorro Rojo",
+      "isbn": "9788494773440",
+      "categoria": "Teatro",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL47332704M"
+    },
+    {
+      "nombre": "Romeo y Julieta",
+      "autor": "William Shakespeare",
+      "editorial": "Didàctica Multimedia",
+      "isbn": "9789930947821",
+      "categoria": "Teatro",
+      "nivel_lectura": "Secundaria",
+      "edicion_open_library": "/books/OL60558832M"
+    },
+    {
+      "nombre": "Macbeth",
+      "autor": "William Shakespeare",
+      "editorial": "Penguin Random House Grupo Editorial",
+      "isbn": "9788491050421",
+      "categoria": "Teatro",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL34008810M"
+    },
+    {
+      "nombre": "El avaro",
+      "autor": "Molière",
+      "editorial": "Agebe",
+      "isbn": "9789871165179",
+      "categoria": "Teatro",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL13196669M"
+    },
+    {
+      "nombre": "Fausto",
+      "autor": "Johann Wolfgang von Goethe",
+      "editorial": "Grupo Oceano",
+      "isbn": "9788449412240",
+      "categoria": "Teatro",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL13273466M"
+    },
+    {
+      "nombre": "Casa de muñecas",
+      "autor": "Henrik Ibsen",
+      "editorial": "Edimat Libros",
+      "isbn": "9788497647045",
+      "categoria": "Teatro",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL9154760M"
+    },
+    {
+      "nombre": "Esperando a Godot",
+      "autor": "Samuel Beckett",
+      "editorial": "Tusquets",
+      "isbn": "9789509779792",
+      "categoria": "Teatro",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL9336203M"
+    },
+    {
+      "nombre": "La muerte de un viajante",
+      "autor": "Arthur Miller",
+      "editorial": "Tusquets",
+      "isbn": "9788483107072",
+      "categoria": "Teatro",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL13321796M"
+    },
+    {
+      "nombre": "La importancia de llamarse Ernesto",
+      "autor": "Oscar Wilde",
+      "editorial": "Editorial Porrúa",
+      "isbn": "9789684324817",
+      "categoria": "Teatro",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL13122006M"
+    },
+    {
+      "nombre": "La Celestina",
+      "autor": "Fernando de Rojas",
+      "editorial": "Aris & Phillips",
+      "isbn": "9780856683442",
+      "categoria": "Teatro",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL2108456M"
+    },
+    {
+      "nombre": "Fuenteovejuna",
+      "autor": "Lope de Vega",
+      "editorial": "Editores Mexicanos Unidos",
+      "isbn": "9789681505004",
+      "categoria": "Teatro",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL30545543M"
+    },
+    {
+      "nombre": "La vida es sueño",
+      "autor": "Pedro Calderón de la Barca",
+      "editorial": "Círculo de Lectores",
+      "isbn": "9788422626435",
+      "categoria": "Teatro",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL58032831M"
+    },
+    {
+      "nombre": "El burlador de Sevilla",
+      "autor": "Tirso de Molina",
+      "editorial": "Castalia",
+      "isbn": "9788470397738",
+      "categoria": "Teatro",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL317343M"
+    },
+    {
+      "nombre": "Don Juan Tenorio",
+      "autor": "José Zorrilla",
+      "editorial": "Biblioteca Nueva",
+      "isbn": "9788416169887",
+      "categoria": "Teatro",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL35738990M"
+    },
+    {
+      "nombre": "El sí de las niñas",
+      "autor": "Leandro Fernández de Moratín",
+      "editorial": "Cátedra",
+      "isbn": "9788437620237",
+      "categoria": "Teatro",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL9130603M"
+    },
+    {
+      "nombre": "Luces de bohemia",
+      "autor": "Ramón del Valle-Inclán",
+      "editorial": "Espasa-Calpe",
+      "isbn": "9788423918010",
+      "categoria": "Teatro",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL25448102M"
+    },
+    {
+      "nombre": "Bodas de sangre",
+      "autor": "Federico García Lorca",
+      "editorial": "Cervantes & Co.",
+      "isbn": "9781589770874",
+      "categoria": "Teatro",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL39203840M"
+    },
+    {
+      "nombre": "La casa de Bernarda Alba",
+      "autor": "Federico García Lorca",
+      "editorial": "A&C Black",
+      "isbn": "9780413724700",
+      "categoria": "Teatro",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL7480244M"
+    },
+    {
+      "nombre": "Historia de una escalera",
+      "autor": "Antonio Buero Vallejo",
+      "editorial": "Espasa",
+      "isbn": "9788467033281",
+      "categoria": "Teatro",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL25552190M"
+    },
+    {
+      "nombre": "El gesticulador",
+      "autor": "Rodolfo Usigli",
+      "editorial": "Cátedra",
+      "isbn": "9788437621739",
+      "categoria": "Teatro",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL3469909M"
+    },
+    {
+      "nombre": "El laberinto de la soledad",
+      "autor": "Octavio Paz",
+      "editorial": "Lectorum",
+      "isbn": "9788437501789",
+      "categoria": "Ensayo",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL13241483M"
+    },
+    {
+      "nombre": "La noche de Tlatelolco",
+      "autor": "Elena Poniatowska",
+      "editorial": "Ediciones Era",
+      "isbn": "9789684112209",
+      "categoria": "Ensayo",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL5742052M"
+    },
+    {
+      "nombre": "Las venas abiertas de América Latina",
+      "autor": "Eduardo Galeano",
+      "editorial": "Siglo XXI Ediciones",
+      "isbn": "9789682319006",
+      "categoria": "Ensayo",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL9173382M"
+    },
+    {
+      "nombre": "Una habitación propia",
+      "autor": "Virginia Woolf",
+      "editorial": "Penguin Random House Grupo Editorial",
+      "isbn": "9788466357487",
+      "categoria": "Ensayo",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL42339630M"
+    },
+    {
+      "nombre": "Cartas a un joven poeta",
+      "autor": "Rainer Maria Rilke",
+      "editorial": "Obelisco",
+      "isbn": "9788477205111",
+      "categoria": "Ensayo",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL13308404M"
+    },
+    {
+      "nombre": "El príncipe",
+      "autor": "Nicolás Maquiavelo",
+      "editorial": "El Nacional",
+      "isbn": "9789806423367",
+      "categoria": "Ensayo",
+      "nivel_lectura": "Universidad",
+      "edicion_open_library": "/books/OL51153409M"
+    },
+    {
+      "nombre": "Apología de Sócrates",
+      "autor": "Platón",
+      "editorial": "www.bnpublishing.com",
+      "isbn": "9789562915540",
+      "categoria": "Ensayo",
+      "nivel_lectura": "Preparatoria",
+      "edicion_open_library": "/books/OL13057578M"
+    }
+  ]
+}

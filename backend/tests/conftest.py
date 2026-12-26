@@ -65,6 +65,44 @@ def cliente(sesion_de_prueba):
     app.dependency_overrides.clear()
 
 
+class ClienteDeGeminiBloqueado:
+    """Ocupa el lugar de genai.Client en todas las pruebas: si alguien lo crea, la prueba falla."""
+
+    def __init__(self, *args, **kwargs):
+        pytest.fail("Una prueba intentó llamar a Gemini de verdad")
+
+
+@pytest.fixture(autouse=True)
+def sin_gemini_de_verdad(monkeypatch):
+    """Ninguna prueba sale a internet ni gasta créditos."""
+    from app import ia
+
+    monkeypatch.setattr(ia.genai, "Client", ClienteDeGeminiBloqueado)
+
+
+@pytest.fixture(autouse=True)
+def sin_open_library_de_verdad(monkeypatch, tmp_path):
+    """Ninguna prueba descarga portadas de verdad, y la caché va a una carpeta temporal."""
+    from app import portadas
+
+    def descarga_bloqueada(*args, **kwargs):
+        pytest.fail("Una prueba intentó descargar una portada de Open Library de verdad")
+
+    monkeypatch.setattr(portadas.requests, "get", descarga_bloqueada)
+    monkeypatch.setattr(portadas, "CARPETA_CACHE", tmp_path / "cache_portadas")
+
+
+@pytest.fixture
+def recomendador_falso():
+    """Cambia la función que recomienda por la que reciba: recomendador_falso(funcion)."""
+    from app.api import obtener_recomendador
+
+    def poner(funcion):
+        app.dependency_overrides[obtener_recomendador] = lambda: funcion
+
+    return poner
+
+
 @pytest.fixture
 def credenciales_de_ximena():
     return {

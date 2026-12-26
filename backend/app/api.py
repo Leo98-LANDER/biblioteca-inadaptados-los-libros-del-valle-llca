@@ -1,14 +1,19 @@
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Response
+from fastapi.responses import FileResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
+from app import ia, portadas
 from app.basedatos import obtener_sesion
 from app.catalogo import Catalogo
-from app.esquemas import AutorLeer, EditorialLeer, LibroLeer, LibroCrear, LibrosActualizar, Token
-from app.excepciones import LibroNoEncontradoError
+from app.esquemas import (
+    AutorLeer, EditorialLeer, LibroLeer, LibroCrear, LibrosActualizar, RecomendacionLeer,
+    RecomendacionPedir, Token,
+)
+from app.excepciones import ErrorAlDescargarPortada, ErrorDelProveedorIA, LibroNoEncontradoError
 from app.modelos import Autor, Editorial, Libro, Bibliotecario
 from app.seguridad import bibliotecario_actual, crear_token, verificar_contrasena
 
@@ -17,6 +22,9 @@ app = FastAPI(title="Biblioteca Inadaptados", version="0.1.1")
 
 # El gafete: las rutas que escriben exigen un token válido de un bibliotecario.
 gafete = [Depends(bibliotecario_actual)]
+
+# GET /libros dice en este encabezado cuántos libros hay en total (con el filtro, sin el recorte).
+ENCABEZADO_TOTAL = "X-Total-Libros"
 
 def buscar_libro(libro_id: int, sesion: Session) -> Libro:
     try:
@@ -35,13 +43,14 @@ def revisar_referencias(datos: LibroCrear, sesion: Session)-> None:
 def salud():
     return {"mensaje":"Biblioteca Inadaptados, en línea"}
 
+# En orden alfabético (según la intercalación de la base), para encontrar un nombre en una lista larga.
 @app.get("/autores", response_model=list[AutorLeer])
 def listar_autores(sesion: Session = Depends(obtener_sesion)):
-    return sesion.query(Autor).order_by(Autor.id).all()
+    return sesion.query(Autor).order_by(Autor.nombre).all()
 
 @app.get("/editoriales", response_model=list[EditorialLeer])
 def listar_editoriales(sesion: Session = Depends(obtener_sesion)):
-    return sesion.query(Editorial).order_by(Editorial.id).all()
+    return sesion.query(Editorial).order_by(Editorial.nombre).all()
 
 @app.post("/login", response_model= Token)
 def login(
@@ -56,6 +65,7 @@ def login(
 
 @app.get("/libros", response_model=list[LibroLeer])
 def listar_libros(
+    respuesta: Response,
     autor_id: int | None = None,
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=10, ge=1, le=100),
@@ -64,6 +74,8 @@ def listar_libros(
     consulta = sesion.query(Libro).order_by(Libro.id)
     if autor_id is not None:
         consulta = consulta.filter_by(autor_id=autor_id)
+    # Cuántos libros hay en total con este filtro, para que el sitio sepa cuántas páginas hay.
+    respuesta.headers[ENCABEZADO_TOTAL] = str(consulta.count())
     # El filtro va antes del recorte: la tanda se toma de los libros ya filtrados.
     return consulta.offset(skip).limit(limit).all()
 
@@ -95,7 +107,93 @@ def borrar_libro(libro_id: int, sesion: Session = Depends(obtener_sesion)):
     sesion.commit()
 
 
+def obtener_recomendador():
+    """La función que recomienda. Es una dependencia para que las pruebas la cambien por una falsa."""
+    return ia.recomendar
+
+@app.post("/recomendaciones", response_model=list[RecomendacionLeer], dependencies=gafete)
+def recomendar_libros(
+    datos: RecomendacionPedir,
+    sesion: Session = Depends(obtener_sesion),
+    recomendador=Depends(obtener_recomendador),
+):
+    libros = (
+        sesion.query(Libro)
+        .options(joinedload(Libro.autor), joinedload(Libro.editorial))
+        .order_by(Libro.id)
+        .all()
+    )
+    if not libros:
+        raise HTTPException(status_code=404, detail="El catálogo está vacío: no hay libros que recomendar")
+
+    catalogo = [
+        {"id": libro.id, "nombre": libro.nombre, "autor": libro.autor.nombre, "editorial": libro.editorial.nombre}
+        for libro in libros
+    ]
+    try:
+        sugerencias = recomendador(datos.gusto, catalogo)
+    except ErrorDelProveedorIA as error:
+        raise HTTPException(status_code=error.codigo, detail=error.mensaje)
+
+    # El modelo puede inventar ids o repetirlos: solo pasan los que existen, una vez, y máximo 3.
+    nombres = {libro.id: libro.nombre for libro in libros}
+    resultado = []
+    for sugerencia in sugerencias:
+        if sugerencia.libro_id in nombres and all(r.libro_id != sugerencia.libro_id for r in resultado):
+            resultado.append(RecomendacionLeer(
+                libro_id=sugerencia.libro_id, nombre=nombres[sugerencia.libro_id], motivo=sugerencia.motivo,
+            ))
+        if len(resultado) == ia.MAXIMO_RECOMENDACIONES:
+            break
+    return resultado
+
+
+# ---------- Portadas (Covers API de Open Library, con caché en disco) ----------
+
+def obtener_buscador_de_portadas():
+    """La función que trae portadas. Es una dependencia para que las pruebas no salgan a internet."""
+    return portadas.obtener_portada
+
+@app.get("/portadas/{isbn}", response_class=FileResponse)
+def ver_portada(
+    isbn: str,
+    sesion: Session = Depends(obtener_sesion),
+    buscador=Depends(obtener_buscador_de_portadas),
+):
+    # Es una ruta de def (no async): FastAPI la corre en otro hilo, así una descarga lenta
+    # no detiene al resto de la API.
+    # El catálogo guarda ISBN-13: un ISBN-10 se convierte para que también encuentre su libro.
+    isbn = portadas.isbn_a_13(portadas.normalizar_isbn(isbn))
+    # Solo se piden a Open Library los ISBN del catálogo: la API no es un proxy abierto.
+    if not portadas.es_isbn(isbn) or sesion.query(Libro).filter_by(isbn=isbn).first() is None:
+        raise HTTPException(status_code=404, detail=f"No hay ningún libro con el ISBN {isbn}")
+    try:
+        ruta = buscador(isbn)
+    except ErrorAlDescargarPortada:
+        raise HTTPException(status_code=502, detail="No se pudo descargar la portada de Open Library. Inténtalo más tarde.")
+    if ruta is None:
+        raise HTTPException(status_code=404, detail="Open Library no tiene portada para este libro")
+    # El navegador también la guarda una semana: no la vuelve a pedir al cambiar de página.
+    return FileResponse(ruta, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=604800"})
+
+
 # El front (frontend/ en la raíz del repo) se sirve en "/". Va al final: un montaje en "/" atrapa
 # todo lo que no coincidió con una ruta de arriba, así que las rutas de la API siempre ganan.
 RUTA_FRONT = Path(__file__).resolve().parents[2] / "frontend"
-app.mount("/", StaticFiles(directory=RUTA_FRONT, html=True), name="front")
+
+
+class FrontSinCache(StaticFiles):
+    """Sirve el front con Cache-Control: no-cache.
+
+    El navegador puede guardar index.html, app.js y estilos.css, pero antes de usarlos pregunta si cambiaron
+    (con el ETag, y si no cambiaron recibe un 304 sin cuerpo). Así, después de un cambio, nadie se queda
+    con el app.js anterior.
+    """
+
+    async def get_response(self, path, scope):
+        respuesta = await super().get_response(path, scope)
+        respuesta.headers["Cache-Control"] = "no-cache"
+        return respuesta
+
+
+app.mount("/", FrontSinCache(directory=RUTA_FRONT, html=True), name="front")

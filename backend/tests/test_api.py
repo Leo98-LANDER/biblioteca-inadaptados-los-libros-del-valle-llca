@@ -1,3 +1,8 @@
+import math
+import unicodedata
+
+from app.catalogo import Catalogo
+from app.modelos import Autor, Libro
 from app.seguridad import hashear, verificar_contrasena
 
 LIBRO_VALIDO = {"nombre": "Balún Canán", "autor_id": 1, "editorial_id": 1}
@@ -59,33 +64,70 @@ def test_la_tanda_skip_0_limit_2_trae_exactamente_2_libros(cliente):
     assert len(respuesta.json()) == 2
 
 
-def test_la_tanda_skip_50_trae_lista_vacia_con_200(cliente):
-    respuesta = cliente.get("/libros", params={"skip": 50})
+def test_saltar_todos_los_libros_trae_lista_vacia_con_200(cliente, sesion_de_prueba):
+    # Antes saltaba 50, cuando había 3 libros; con el catálogo de ~200 se salta el total.
+    respuesta = cliente.get("/libros", params={"skip": Catalogo(sesion_de_prueba).total_libros()})
 
     assert respuesta.status_code == 200
     assert respuesta.json() == []
 
 
-def test_get_autores_sin_token_responde_200_con_id_y_nombre_ordenados_por_id(cliente):
+def orden_alfabetico(nombre: str) -> str:
+    """Como ordena la base en español: sin distinguir acentos ni mayúsculas ("Ángeles" va con la A)."""
+    sin_acentos = "".join(c for c in unicodedata.normalize("NFKD", nombre) if not unicodedata.combining(c))
+    return sin_acentos.casefold()
+
+
+def test_get_autores_sin_token_responde_200_con_id_y_nombre_en_orden_alfabetico(cliente):
     respuesta = cliente.get("/autores")
 
     assert respuesta.status_code == 200
     autores = respuesta.json()
     assert all(set(autor) == {"id", "nombre"} for autor in autores)
-    ids = [autor["id"] for autor in autores]
-    assert ids == sorted(ids)
-    assert {"Juan Rulfo", "Elena Garro"} <= {autor["nombre"] for autor in autores}
+    nombres = [autor["nombre"] for autor in autores]
+    assert nombres == sorted(nombres, key=orden_alfabetico)
+    assert {"Juan Rulfo", "Elena Garro"} <= set(nombres)
 
 
-def test_get_editoriales_sin_token_responde_200_con_id_y_nombre_ordenadas_por_id(cliente):
+def test_get_editoriales_sin_token_responde_200_con_id_y_nombre_en_orden_alfabetico(cliente):
     respuesta = cliente.get("/editoriales")
 
     assert respuesta.status_code == 200
     editoriales = respuesta.json()
     assert all(set(editorial) == {"id", "nombre"} for editorial in editoriales)
-    ids = [editorial["id"] for editorial in editoriales]
-    assert ids == sorted(ids)
-    assert {"Fondo de Cultura Económica", "Joaquín Mortiz"} <= {editorial["nombre"] for editorial in editoriales}
+    nombres = [editorial["nombre"] for editorial in editoriales]
+    assert nombres == sorted(nombres, key=orden_alfabetico)
+    assert {"Fondo de Cultura Económica", "Joaquín Mortiz"} <= set(nombres)
+
+
+def test_get_libros_dice_el_total_en_el_encabezado_con_y_sin_filtro(cliente, sesion_de_prueba):
+    total = Catalogo(sesion_de_prueba).total_libros()
+    rulfo = sesion_de_prueba.query(Autor).filter_by(nombre="Juan Rulfo").one()
+    libros_de_rulfo = sesion_de_prueba.query(Libro).filter_by(autor_id=rulfo.id).count()
+
+    todos = cliente.get("/libros", params={"skip": 0, "limit": 10})
+    de_rulfo = cliente.get("/libros", params={"autor_id": rulfo.id})
+
+    assert todos.headers["X-Total-Libros"] == str(total)
+    assert len(todos.json()) == 10  # el total no cambia cuántos libros trae la página
+    assert de_rulfo.headers["X-Total-Libros"] == str(libros_de_rulfo)
+
+
+def test_la_ultima_pagina_segun_el_total_trae_libros_y_la_siguiente_ya_no(cliente, sesion_de_prueba):
+    # En la página ceil(total / 10) el sitio cambia "Siguiente" por "Volver al inicio": esa página no puede
+    # quedar vacía y nunca se pide la que sigue. Con un autor de pocos libros hay una sola página.
+    total = int(cliente.get("/libros").headers["X-Total-Libros"])
+    ultima_pagina = math.ceil(total / 10)
+    rulfo = sesion_de_prueba.query(Autor).filter_by(nombre="Juan Rulfo").one()
+
+    ultima = cliente.get("/libros", params={"skip": (ultima_pagina - 1) * 10, "limit": 10})
+    despues = cliente.get("/libros", params={"skip": ultima_pagina * 10, "limit": 10})
+    de_rulfo = cliente.get("/libros", params={"autor_id": rulfo.id, "skip": 0, "limit": 10})
+
+    assert 1 <= len(ultima.json()) <= 10
+    assert despues.json() == []
+    assert math.ceil(int(de_rulfo.headers["X-Total-Libros"]) / 10) == 1
+    assert len(de_rulfo.json()) == int(de_rulfo.headers["X-Total-Libros"])
 
 
 def test_get_raiz_sirve_el_front_en_html_sin_token(cliente):
@@ -96,3 +138,163 @@ def test_get_raiz_sirve_el_front_en_html_sin_token(cliente):
     assert "Biblioteca Inadaptados" in respuesta.text
     assert cliente.get("/app.js").status_code == 200
     assert cliente.get("/estilos.css").status_code == 200
+
+
+def test_el_front_se_sirve_con_cache_control_no_cache_y_se_revalida_con_304(cliente):
+    for ruta in ["/", "/index.html", "/app.js", "/estilos.css"]:
+        respuesta = cliente.get(ruta)
+        sin_cambios = cliente.get(ruta, headers={"If-None-Match": respuesta.headers["etag"]})
+
+        assert respuesta.status_code == 200, ruta
+        assert respuesta.headers["cache-control"] == "no-cache", ruta
+        assert sin_cambios.status_code == 304, ruta
+        assert sin_cambios.headers["cache-control"] == "no-cache", ruta
+
+
+def test_las_portadas_conservan_su_cache_de_una_semana(cliente, monkeypatch, sesion_de_prueba, tmp_path):
+    # El no-cache es solo para el front: una portada no cambia y el navegador la guarda una semana.
+    from app.api import obtener_buscador_de_portadas, app as la_app
+
+    portada = tmp_path / "portada.jpg"
+    portada.write_bytes(b"\xff\xd8\xff\xe0portada")
+    isbn = sesion_de_prueba.query(Libro).filter(Libro.isbn.is_not(None)).first().isbn
+    la_app.dependency_overrides[obtener_buscador_de_portadas] = lambda: (lambda _isbn: portada)
+    try:
+        respuesta = cliente.get(f"/portadas/{isbn}")
+    finally:
+        la_app.dependency_overrides.pop(obtener_buscador_de_portadas)
+
+    assert respuesta.status_code == 200
+    assert respuesta.headers["cache-control"] == "public, max-age=604800"
+
+
+# ---------- Recomendador del mostrador (ninguna prueba llama a Gemini) ----------
+
+import httpx2  # noqa: E402
+import pytest  # noqa: E402
+from google.genai import errors as errores_de_gemini  # noqa: E402
+from pydantic import SecretStr  # noqa: E402
+
+from app import ia  # noqa: E402
+from app.config import obtener_configuracion  # noqa: E402
+from app.esquemas import RecomendacionIA  # noqa: E402
+from app.excepciones import ErrorDelProveedorIA  # noqa: E402
+
+GUSTO = {"gusto": "le gustó Pedro Páramo, quiere algo corto y mexicano"}
+
+
+def usar_configuracion(monkeypatch, gemini_api_key):
+    """Hace que ia.py vea una configuración con la key indicada (None = sin key)."""
+    copia = obtener_configuracion().model_copy(update={"gemini_api_key": gemini_api_key})
+    monkeypatch.setattr(ia, "obtener_configuracion", lambda: copia)
+
+
+def cliente_de_gemini_que_lanza(error):
+    class ClienteFalso:
+        def __init__(self, *args, **kwargs):
+            self.models = self
+
+        def generate_content(self, **kwargs):
+            raise error
+
+    return ClienteFalso
+
+
+def test_recomendaciones_sin_token_responde_401(cliente):
+    respuesta = cliente.post("/recomendaciones", json=GUSTO)
+
+    assert respuesta.status_code == 401
+
+
+def test_recomendaciones_con_respuesta_falsa_responde_200_y_descarta_el_libro_inventado(
+    cliente, encabezado_con_token, recomendador_falso, sesion_de_prueba
+):
+    libros = sesion_de_prueba.query(Libro).order_by(Libro.id).all()
+    primero, segundo = libros[0], libros[1]
+
+    def recomendar_falso(gusto, catalogo):
+        assert gusto == GUSTO["gusto"]
+        assert {"id", "nombre", "autor", "editorial"} == set(catalogo[0])
+        return [
+            RecomendacionIA(libro_id=primero.id, motivo="Es del mismo autor."),
+            RecomendacionIA(libro_id=999999, motivo="Un libro que el modelo inventó."),
+            RecomendacionIA(libro_id=primero.id, motivo="Repetido."),
+            RecomendacionIA(libro_id=segundo.id, motivo="Es corto y mexicano."),
+        ]
+
+    recomendador_falso(recomendar_falso)
+    respuesta = cliente.post("/recomendaciones", json=GUSTO, headers=encabezado_con_token)
+
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.json()
+    assert 999999 not in [r["libro_id"] for r in cuerpo]
+    assert len(cuerpo) <= 3
+    assert cuerpo == [
+        {"libro_id": primero.id, "nombre": primero.nombre, "motivo": "Es del mismo autor."},
+        {"libro_id": segundo.id, "nombre": segundo.nombre, "motivo": "Es corto y mexicano."},
+    ]
+
+
+def test_recomendaciones_cuando_el_proveedor_falla_responde_502_con_su_mensaje(
+    cliente, encabezado_con_token, recomendador_falso
+):
+    def recomendar_que_falla(gusto, catalogo):
+        raise ErrorDelProveedorIA(502, ia.MENSAJE_FALLA_PROVEEDOR)
+
+    recomendador_falso(recomendar_que_falla)
+    respuesta = cliente.post("/recomendaciones", json=GUSTO, headers=encabezado_con_token)
+
+    assert respuesta.status_code == 502
+    assert respuesta.json() == {"detail": "Gemini no pudo generar la recomendación. Inténtalo más tarde."}
+
+
+def test_recomendaciones_sin_api_key_responde_503(cliente, encabezado_con_token, monkeypatch):
+    # Usa el recomendar real; el cliente de Gemini está bloqueado (conftest), así que si
+    # intentara llamarlo la prueba fallaría.
+    usar_configuracion(monkeypatch, None)
+
+    respuesta = cliente.post("/recomendaciones", json=GUSTO, headers=encabezado_con_token)
+
+    assert respuesta.status_code == 503
+    assert respuesta.json() == {"detail": "El recomendador no está configurado: falta GEMINI_API_KEY en backend/.env"}
+
+
+def test_recomendaciones_con_gusto_de_solo_espacios_responde_422(cliente, encabezado_con_token, recomendador_falso):
+    recomendador_falso(lambda gusto, catalogo: pytest.fail("no se debió llamar al recomendador"))
+
+    respuesta = cliente.post("/recomendaciones", json={"gusto": "     "}, headers=encabezado_con_token)
+
+    assert respuesta.status_code == 422
+
+
+def test_recomendaciones_con_catalogo_vacio_responde_404_sin_llamar_al_recomendador(
+    cliente, encabezado_con_token, recomendador_falso, sesion_de_prueba
+):
+    sesion_de_prueba.query(Libro).delete()  # se deshace al terminar la prueba
+    recomendador_falso(lambda gusto, catalogo: pytest.fail("no se debió llamar al recomendador"))
+
+    respuesta = cliente.post("/recomendaciones", json=GUSTO, headers=encabezado_con_token)
+
+    assert respuesta.status_code == 404
+    assert respuesta.json() == {"detail": "El catálogo está vacío: no hay libros que recomendar"}
+
+
+def test_ia_convierte_el_tiempo_agotado_en_error_504(monkeypatch):
+    usar_configuracion(monkeypatch, SecretStr("clave-falsa-de-prueba"))
+    monkeypatch.setattr(ia.genai, "Client", cliente_de_gemini_que_lanza(httpx2.ReadTimeout("tardó")))
+
+    with pytest.raises(ErrorDelProveedorIA) as error:
+        ia.recomendar("algo corto", [{"id": 1, "nombre": "x", "autor": "y", "editorial": "z"}])
+
+    assert error.value.codigo == 504
+
+
+def test_ia_convierte_un_error_del_proveedor_en_error_502(monkeypatch):
+    usar_configuracion(monkeypatch, SecretStr("clave-falsa-de-prueba"))
+    falla = errores_de_gemini.ServerError(500, {"error": {"code": 500, "message": "falla", "status": "INTERNAL"}})
+    monkeypatch.setattr(ia.genai, "Client", cliente_de_gemini_que_lanza(falla))
+
+    with pytest.raises(ErrorDelProveedorIA) as error:
+        ia.recomendar("algo corto", [{"id": 1, "nombre": "x", "autor": "y", "editorial": "z"}])
+
+    assert error.value.codigo == 502

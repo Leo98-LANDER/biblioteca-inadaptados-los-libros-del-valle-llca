@@ -26,15 +26,19 @@ Base: `http://127.0.0.1:8000`. Todo es JSON en UTF-8, salvo el cuerpo de `/login
 | POST | `/libros` | sí | 201 | 401, 400, 422 |
 | PUT | `/libros/{libro_id}` | sí | 200 | 401, 404, 400, 422 |
 | DELETE | `/libros/{libro_id}` | sí | 204 | 401, 404, 409, 422 |
+| POST | `/recomendaciones` | sí | 200 | 401, 422, 404, 502, 503, 504 |
+| GET | `/portadas/{isbn}` | no | 200 (imagen) | 404, 502 |
 
 **GET /** (y cualquier ruta que no esté en la tabla): no es de la API; sirve el front, los archivos de `frontend/`
 (`/` → `index.html`). Un archivo que no existe responde `404 {"detail": "Not Found"}`.
 
 **GET /salud**: comprueba que la API responde. → `200 {"mensaje": "Biblioteca Inadaptados, en línea"}`
 
-**GET /autores** y **GET /editoriales**: listas completas, ordenadas por `id`, sin paginar.
-→ `200 [{"id": 1, "nombre": "Juan Rulfo"}, {"id": 2, "nombre": "Elena Garro"}]`
-→ `200 [{"id": 1, "nombre": "Fondo de Cultura Económica"}, {"id": 2, "nombre": "Joaquín Mortiz"}]`
+**GET /autores** y **GET /editoriales**: listas completas, en orden alfabético por `nombre`, sin paginar. El orden es
+el de la intercalación de la base (`Spanish_Mexico`): no distingue acentos ni mayúsculas, así que "Ángeles Mastretta"
+va entre las A.
+→ `200 [{"id": 30, "nombre": "Adolfo Bioy Casares"}, {"id": 38, "nombre": "Agatha Christie"}, …]`
+→ `200 [{"id": 103, "nombre": "A&C Black"}, {"id": 32, "nombre": "Agebe"}, …]`
 
 **POST /login**: cuerpo `application/x-www-form-urlencoded` (no JSON). Requeridos: `username` (el correo) y `password`.
 Opcionales del estándar OAuth2: `grant_type` (solo `password`), `scope`, `client_id` y `client_secret`.
@@ -44,13 +48,19 @@ Opcionales del estándar OAuth2: `grant_type` (solo `password`), `scope`, `clien
 
 **GET /libros**: parámetros de consulta: `autor_id` (entero, opcional), `skip` (≥ 0, por omisión 0) y `limit` (de 1 a 100,
 por omisión 10). Ordena por `id`; el filtro `autor_id` se aplica antes de `skip` y `limit`. Una página vacía es `200 []`.
-→ `GET /libros?skip=0&limit=2` · `200 [{"id": 1, "nombre": "Pedro Páramo", "autor_id": 1, "editorial_id": 1}, {"id": 2, "nombre": "El llano en llamas", "autor_id": 1, "editorial_id": 1}]`
+El encabezado `X-Total-Libros` dice cuántos libros hay en total con ese filtro, sin contar `skip` ni `limit`; con él, el
+sitio calcula cuántas páginas hay (`X-Total-Libros: 200` → 20 páginas de 10). El cuerpo sigue siendo solo la lista de
+libros: el total va en el encabezado para no cambiar la forma de la respuesta.
+Cada libro trae también `isbn`, `categoria` y `nivel_lectura`, que pueden ser `null` (por ejemplo, en un libro dado de alta
+desde el panel). `categoria` es una de: Narrativa, Fantasía, Ciencia ficción, Terror y misterio, Poesía, Teatro, Ensayo.
+`nivel_lectura` es una de: Secundaria, Preparatoria, Universidad. POST y PUT no reciben estos tres campos ni los cambian.
+→ `GET /libros?skip=0&limit=2` · `200 [{"id": 1, "nombre": "Pedro Páramo", "autor_id": 1, "editorial_id": 1, "isbn": "9788437502267", "categoria": "Narrativa", "nivel_lectura": "Preparatoria"}, {"id": 2, "nombre": "El llano en llamas", "autor_id": 1, "editorial_id": 1, "isbn": "9789681602079", "categoria": "Narrativa", "nivel_lectura": "Preparatoria"}]`
 - 422 `limit=0`: `{"type": "greater_than_equal", "loc": ["query", "limit"], "msg": "Input should be greater than or equal to 1", "input": "0", "ctx": {"ge": 1}}`
 - 422 `limit=101`: `{"type": "less_than_equal", "loc": ["query", "limit"], "msg": "Input should be less than or equal to 100", "input": "101", "ctx": {"le": 100}}`
 - 422 `skip=-1`: `{"type": "greater_than_equal", "loc": ["query", "skip"], "msg": "Input should be greater than or equal to 0", "input": "-1", "ctx": {"ge": 0}}`
 - 422 `autor_id=abc`: `{"type": "int_parsing", "loc": ["query", "autor_id"], "msg": "Input should be a valid integer, unable to parse string as an integer", "input": "abc"}`
 
-**GET /libros/{libro_id}** → `200 {"id": 1, "nombre": "Pedro Páramo", "autor_id": 1, "editorial_id": 1}`
+**GET /libros/{libro_id}** → `200 {"id": 1, "nombre": "Pedro Páramo", "autor_id": 1, "editorial_id": 1, "isbn": "9788437502267", "categoria": "Narrativa", "nivel_lectura": "Preparatoria"}`
 - 404 `{"detail": "No existe un libro con id 999999"}`
 - 422 si `libro_id` no es entero: `"type": "int_parsing", "loc": ["path", "libro_id"]` (el mismo `msg` que arriba)
 
@@ -73,6 +83,38 @@ Orden de revisión: 401 → 422 → 404 (`"No existe un libro con id 999999"`) �
 - 404 `{"detail": "No existe un libro con id 999999"}` (se revisa antes que el 409)
 - 409 si el libro tiene préstamos: `{"detail": "El libro 3 tiene un 1 prestamos"}`. El texto es literal tal como lo arma
   la API, con su redacción y sin acento: `"El libro {id} tiene un {n} prestamos"`.
+
+**POST /recomendaciones** 🔒: el Recomendador del mostrador (Gemini). Cuerpo JSON `{"gusto": str}`, de 3 a 300
+caracteres y no solo espacios. Recomienda hasta 3 libros **del catálogo**; los `libro_id` que el modelo invente o repita
+se descartan, y el `nombre` sale de la base. Puede responder `200 []` si nada le queda al lector.
+→ `200 [{"libro_id": 2, "nombre": "El llano en llamas", "motivo": "<una frase>"}]`
+Orden de revisión: 401 → 422 → 404 → (llamada a Gemini) 503 / 504 / 502.
+- 422: `string_too_short` (`"String should have at least 3 characters"`), `string_too_long` (`"String should have at most
+  300 characters"`), `value_error` (`"Value error, El gusto no puede ser solo espacios"`), todos con `"loc": ["body", "gusto"]`
+- 404 `{"detail": "El catálogo está vacío: no hay libros que recomendar"}` (no se llama a Gemini)
+- 503 `{"detail": "El recomendador no está configurado: falta GEMINI_API_KEY en backend/.env"}`
+- 504 `{"detail": "Gemini tardó demasiado en responder. Inténtalo otra vez."}` (límite: 20 s, sin reintentos)
+- 502 `{"detail": "Gemini no pudo generar la recomendación. Inténtalo más tarde."}` (cualquier otro error del proveedor o
+  una respuesta que no cumple el esquema)
+
+**GET /portadas/{isbn}**: la portada de un libro del catálogo, en JPEG (`Content-Type: image/jpeg`,
+`Cache-Control: public, max-age=604800`). La API la pide a la Covers API de Open Library
+(`https://covers.openlibrary.org/b/isbn/{isbn}-M.jpg?default=false`) la primera vez y la guarda en
+`backend/cache_portadas/`; después la sirve de ahí sin salir a internet. Acepta el ISBN con o sin guiones. El catálogo
+guarda ISBN-13; un ISBN-10 se convierte a su ISBN-13 antes de buscar el libro (`/portadas/8423307328` es lo mismo que
+`/portadas/9788423307326`).
+- 404 `{"detail": "No hay ningún libro con el ISBN 9780000000002"}`: el ISBN no es de ningún libro del catálogo (no se
+  consulta a Open Library)
+- 404 `{"detail": "Open Library no tiene portada para este libro"}`: se recuerda una semana sin volver a preguntar
+- 502 `{"detail": "No se pudo descargar la portada de Open Library. Inténtalo más tarde."}`: red caída, más de 10 s de
+  espera o error de Open Library. No se recuerda: la siguiente petición lo vuelve a intentar.
+
+El front pinta siempre un marcador de posición y pone la imagen encima; si la ruta responde 404 o 502, la imagen se quita y
+queda el marcador.
+
+**El sitio** (`/`, `/index.html`, `/app.js` y `/estilos.css`) se sirve con `Cache-Control: no-cache`: el navegador
+puede guardar los archivos, pero antes de usarlos pregunta si cambiaron (con el `ETag`; si no cambiaron, recibe `304`).
+Así nadie se queda con un `app.js` viejo después de un cambio. Las portadas conservan su `max-age` de una semana.
 
 *Ejemplos tomados de respuestas reales de la API sobre la base de pruebas sembrada. /openapi.json solo declara 200/201/204
 y 422; los errores 400, 401, 404 y 409 salen del código (`app/api.py` y `app/seguridad.py`).*

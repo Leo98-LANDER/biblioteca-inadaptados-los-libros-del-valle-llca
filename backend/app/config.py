@@ -6,11 +6,12 @@ sobre el archivo (así es como las pruebas cambian la base a la que se conectan)
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Ruta absoluta: .env se encuentra igual sin importar desde qué carpeta se corra el proyecto.
 RUTA_ENV = Path(__file__).resolve().parent.parent / ".env"
+MODELO_GEMINI_POR_OMISION = "gemini-3.5-flash-lite"
 
 
 class Configuracion(BaseSettings):
@@ -24,6 +25,15 @@ class Configuracion(BaseSettings):
     minutos_vigencia: int = Field(default=30, ge=1)
     correo_bibliotecaria: str
     contrasena_bibliotecaria: SecretStr
+    # El recomendador (app/ia.py). Sin key la API arranca igual y /recomendaciones responde 503.
+    gemini_api_key: SecretStr | None = None
+    modelo_gemini: str = MODELO_GEMINI_POR_OMISION
+
+    @field_validator("modelo_gemini")
+    @classmethod
+    def modelo_vacio_usa_el_de_omision(cls, valor: str) -> str:
+        # "MODELO_GEMINI=" sin valor en .env cuenta como no ponerla.
+        return valor.strip() or MODELO_GEMINI_POR_OMISION
 
 
 @lru_cache

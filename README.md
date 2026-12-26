@@ -1,8 +1,9 @@
 # Biblioteca Inadaptados
 
 API de una biblioteca, hecha en el curso de Programación Orientada a Objetos de Instituto
-Inadaptados. Lleva el catálogo de libros con sus autores y editoriales. Cualquiera puede consultar
-el catálogo; para agregar, cambiar o borrar libros hay que iniciar sesión como bibliotecaria.
+Inadaptados. Lleva el catálogo de libros con sus autores y editoriales: 200 clásicos de secundaria a
+universidad, cada uno con ISBN de una edición en español, categoría, nivel de lectura y portada. Cualquiera
+puede consultar el catálogo; para agregar, cambiar o borrar libros hay que iniciar sesión como bibliotecaria.
 
 Está hecha con FastAPI, SQLAlchemy 2, Alembic, PostgreSQL y pytest. El sitio web (catálogo público
 y panel de la bibliotecaria) es HTML, CSS y JavaScript sin build, y lo sirve la misma API en `/`.
@@ -10,14 +11,16 @@ y panel de la bibliotecaria) es HTML, CSS y JavaScript sin build, y lo sirve la 
 | Método | Ruta | ¿Pide token? | Qué hace |
 |---|---|---|---|
 | `GET` | `/salud` | no | Comprueba que la API responde |
-| `GET` | `/autores` | no | Todos los autores (`id` y `nombre`), ordenados por id |
-| `GET` | `/editoriales` | no | Todas las editoriales (`id` y `nombre`), ordenadas por id |
+| `GET` | `/autores` | no | Todos los autores (`id` y `nombre`), en orden alfabético |
+| `GET` | `/editoriales` | no | Todas las editoriales (`id` y `nombre`), en orden alfabético |
 | `POST` | `/login` | no | Recibe `username` (correo) y `password`; devuelve un `access_token` |
-| `GET` | `/libros` | no | Lista libros por id. Acepta `autor_id`, `skip` (≥ 0) y `limit` (1 a 100, por omisión 10) |
+| `GET` | `/libros` | no | Lista libros por id, con `isbn`, `categoria` y `nivel_lectura`. Acepta `autor_id`, `skip` (≥ 0) y `limit` (1 a 100, por omisión 10). El total va en el encabezado `X-Total-Libros` |
 | `GET` | `/libros/{id}` | no | Un libro, o 404 si no existe |
 | `POST` | `/libros` | sí | Crea un libro |
 | `PUT` | `/libros/{id}` | sí | Reemplaza un libro |
 | `DELETE` | `/libros/{id}` | sí | Borra un libro, salvo que tenga préstamos (409) |
+| `GET` | `/portadas/{isbn}` | no | La portada (JPEG) de un libro del catálogo, desde Open Library y guardada en caché; 404 si no hay |
+| `POST` | `/recomendaciones` | sí | Recibe `{"gusto": "..."}` y recomienda hasta 3 libros del catálogo con Gemini, cada uno con su motivo |
 
 El token se manda en el encabezado `Authorization: Bearer <access_token>`. Lo que recibe y devuelve cada ruta,
 con todos sus errores, está en [docs/contrato-api.md](docs/contrato-api.md).
@@ -46,8 +49,8 @@ la base.
 python iniciar.py
 ```
 
-Crea la base si no existe, aplica las migraciones, siembra datos de ejemplo si la base está vacía
-y levanta la API:
+Crea la base si no existe, aplica las migraciones, siembra los datos (y agrega los clásicos que
+falten, sin borrar ni duplicar los libros que ya tengas) y levanta la API:
 
 - El sitio (catálogo y panel): http://127.0.0.1:8000/
 - Comprobación de que responde: http://127.0.0.1:8000/salud
@@ -89,10 +92,54 @@ ni dependen de que hayas corrido `iniciar.py`. Se pueden correr con la API encen
 | `MINUTOS_VIGENCIA` | Minutos que dura un token | `30` |
 | `CORREO_BIBLIOTECARIA` | Correo de la bibliotecaria que se siembra y con el que se inicia sesión | `ximena@inadaptados.mx` |
 | `CONTRASENA_BIBLIOTECARIA` | Su contraseña; en la base se guarda hasheada con bcrypt | `una-contrasena-larga` |
+| `GEMINI_API_KEY` | Key de Gemini para el recomendador. Opcional: sin ella, `/recomendaciones` responde 503 | (vacía) |
+| `MODELO_GEMINI` | Modelo de Gemini que usa el recomendador | `gemini-3.5-flash-lite` |
+
+### Cómo conseguir la API key de Gemini
+
+1. Entra a [Google AI Studio](https://aistudio.google.com/apikey) con tu cuenta de Google y acepta los términos.
+2. Pulsa **Create API key** (o copia la que AI Studio crea por ti). Tiene una capa gratuita.
+3. Pégala en `backend/.env`, en `GEMINI_API_KEY=`, sin comillas, y reinicia la API.
+
+La key es un secreto, igual que las otras variables: solo vive en `.env`. Las pruebas nunca llaman a Gemini.
 
 Si cambias `CORREO_BIBLIOTECARIA` o `CONTRASENA_BIBLIOTECARIA` cuando la base ya tiene datos, la
 siembra no se repite: corre `python iniciar.py --desde-cero` para que se apliquen. Con la base de
 pruebas pasa lo mismo: bórrala (por ejemplo, desde pgAdmin) y `pytest` la vuelve a crear.
+
+## El catálogo de clásicos
+
+`backend/datos/catalogo_clasicos.json` trae 200 libros: narrativa, fantasía, ciencia ficción, terror y
+misterio, poesía, teatro y ensayo, de 154 autores, para tres niveles (secundaria, preparatoria y
+universidad). Incluye *El Señor de los Anillos*, *Las crónicas de Narnia* y *Harry Potter* completos.
+Son **solo metadatos**: el repositorio no tiene ni una página de ningún libro.
+
+- **Fuente**: [Open Library](https://openlibrary.org). Cada ISBN es de una edición en español registrada
+  ahí, y `edicion_open_library` guarda la clave de esa edición para que cualquiera la compruebe. Ningún
+  ISBN se escribió a mano. Las categorías y los niveles de lectura los asignó el proyecto.
+- **Verificación**: `docs/verificacion-catalogo.md` dice, libro por libro, si el ISBN existe, si es esa
+  edición en español y si hay portada. Para repetirla (sale a internet y tarda unos 15 minutos):
+
+  ```
+  cd backend
+  python verificar_catalogo.py
+  ```
+
+- **Lo que no se pudo verificar**: estos clásicos se buscaron pero **no entraron**, porque Open Library no
+  tiene una edición en español con ISBN que se pudiera confirmar: *Crimen y castigo*, *La Odisea*, *La Eneida*,
+  *El extranjero*, *Germinal*, *Tokio blues*, *La gaviota*, *Utopía*, *Historias de cronopios y de famas*,
+  *Árbol de Diana*, *Mitología nórdica* y *El castillo ambulante*.
+- **Portadas**: salen de la [Covers API de Open Library](https://openlibrary.org/dev/docs/api/covers)
+  (`https://covers.openlibrary.org/b/isbn/{ISBN}-M.jpg?default=false`). La API descarga cada una la
+  primera vez que alguien la ve y la guarda en `backend/cache_portadas/` (no se sube a git). Si un ISBN no
+  tiene portada, o Open Library no responde, el sitio muestra un marcador de posición y sigue funcionando.
+
+Todos los ISBN del catálogo son ISBN-13, y todos los libros tienen una editorial registrada en Open Library.
+
+Para sumar libros, agrégalos al JSON con los mismos campos y corre `python semilla.py`: solo agrega los
+que falten (mismo nombre y autor = mismo libro). A los que ya estaban les llena los datos vacíos, cambia un
+ISBN-10 por su ISBN-13 y reemplaza la editorial de relleno "Sin editorial registrada" de versiones anteriores;
+lo que se haya editado a mano no lo toca.
 
 ## Estructura
 
@@ -101,7 +148,9 @@ iniciar.py          prepara todo y levanta la API
 backend/
 ├── app/            la API: rutas, modelos, esquemas, seguridad, configuración y base de datos
 ├── alembic/        migraciones del esquema
-├── semilla.py      datos de ejemplo
+├── datos/          catalogo_clasicos.json: los 200 clásicos (solo metadatos)
+├── semilla.py      siembra los datos y agrega los clásicos que falten
+├── verificar_catalogo.py   vuelve a verificar el catálogo contra Open Library
 ├── tests/          pruebas con pytest
 ├── .env.example    plantilla de la configuración
 └── requirements.txt
