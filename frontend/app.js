@@ -14,8 +14,9 @@ const chat_vacio = () => ({ abierto: false, conversacion_id: null, mensajes: [],
 const estado = {
   autores: [],
   editoriales: [],
-  // total: cuántos libros hay con el filtro actual (lo dice la API); null = todavía no se sabe.
-  catalogo: { filtro: "", pagina: 1, libros: [], total: null, cargando: true, error: false },
+  // total: cuántos libros hay con los filtros actuales (lo dice la API); null = todavía no se sabe.
+  // titulo: la búsqueda que ya se pidió a la API; busqueda: lo que está escrito en el campo (puede ir adelante).
+  catalogo: { filtro: "", titulo: "", busqueda: "", pagina: 1, libros: [], total: null, cargando: true, error: false },
   detalle: { libro: null, cargando: true, no_existe: false, error: false },
   sesion: { aviso_vencida: false, error: "" },
   panel: { libros: [], cargando: true, error: false, formulario: { ...FORMULARIO_VACIO }, errores: {}, aviso_formulario: "", aviso: "", alerta: null, confirmar: null, guardando: false },
@@ -174,6 +175,7 @@ async function cargar_catalogo() {
     if (!estado.autores.length) await cargar_autores_y_editoriales();
     const parametros = new URLSearchParams({ skip: (c.pagina - 1) * LIBROS_POR_PAGINA, limit: LIBROS_POR_PAGINA });
     if (c.filtro) parametros.set("autor_id", c.filtro);
+    if (c.titulo) parametros.set("titulo", c.titulo);
     const r = await pedir("GET", `/libros?${parametros}`);
     if (r.codigo !== 200) throw new Error("respuesta inesperada");
     libros = r.datos;
@@ -204,8 +206,9 @@ function es_la_ultima_pagina() {
 function pintar_catalogo() {
   const c = estado.catalogo;
   const vacio = !c.cargando && !c.error && c.libros.length === 0;
-  const catalogo_vacio = vacio && c.pagina === 1 && !c.filtro;
-  const autor_sin_libros = vacio && c.pagina === 1 && !!c.filtro;
+  const sin_coincidencias = vacio && c.pagina === 1 && !!c.titulo;
+  const catalogo_vacio = vacio && c.pagina === 1 && !c.filtro && !c.titulo;
+  const autor_sin_libros = vacio && c.pagina === 1 && !!c.filtro && !c.titulo;
   const sin_resultados_pagina = vacio && c.pagina > 1;
   const total_paginas = paginas_del_catalogo();
   const anterior_desactivado = c.cargando || c.pagina <= 1;
@@ -234,6 +237,12 @@ function pintar_catalogo() {
     cuerpo = `<section class="vacio">${icono_libro_abierto}
       <h2>Todavía no hay libros en el catálogo</h2>
       <p>Cuando la bibliotecaria dé de alta los primeros libros, aparecerán aquí.</p></section>`;
+  } else if (sin_coincidencias) {
+    const de_autor = c.filtro ? ` de ${nombre_de(estado.autores, c.filtro)}` : "";
+    cuerpo = `<section class="vacio">${icono_lupa}
+      <h2>No encontramos libros${escapar(de_autor)} con «${escapar(c.titulo)}» en el título</h2>
+      <p>Revisa cómo lo escribiste o busca solo una parte del título. No importan las mayúsculas ni los acentos.</p>
+      <button class="boton boton-primario" type="button" data-accion="quitar-busqueda">Borrar la búsqueda</button></section>`;
   } else if (autor_sin_libros) {
     cuerpo = `<section class="vacio">${icono_lupa}
       <h2>${escapar(nombre_de(estado.autores, c.filtro))} no tiene libros en el catálogo</h2>
@@ -257,7 +266,7 @@ function pintar_catalogo() {
       </a></li>`).join("")}</ul>`;
   }
 
-  const paginacion = (catalogo_vacio || autor_sin_libros || c.error) ? "" : `<nav class="paginacion" aria-label="Paginación">
+  const paginacion = (catalogo_vacio || autor_sin_libros || sin_coincidencias || c.error) ? "" : `<nav class="paginacion" aria-label="Paginación">
     <button class="boton boton-secundario" type="button" data-accion="anterior" ${anterior_desactivado ? "disabled" : ""}>
       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>Anterior</button>
     <span class="paginacion-actual" aria-live="polite">Página ${c.pagina}${de_paginas}</span>
@@ -268,9 +277,16 @@ function pintar_catalogo() {
       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>`}
   </nav>`;
 
+  // Repintar cambia el campo de búsqueda por uno nuevo: si se estaba escribiendo ahí, se le regresa el foco y el cursor.
+  const busqueda_anterior = document.getElementById("filtro-titulo");
+  const cursor = busqueda_anterior && document.activeElement === busqueda_anterior
+    ? [busqueda_anterior.selectionStart, busqueda_anterior.selectionEnd] : null;
+
   contenido.innerHTML = `
     <div class="encabezado"><h1 class="titulo">Catálogo</h1><p class="bajada">Consulta los libros de la biblioteca. No necesitas cuenta.</p></div>
     <div class="barra-filtro">
+      <form class="campo" id="form-busqueda" role="search" novalidate><label for="filtro-titulo">Buscar por título</label>
+        <input class="control" id="filtro-titulo" type="search" maxlength="200" autocomplete="off" placeholder="Pedro Páramo" value="${escapar(c.busqueda)}"></form>
       <div class="campo"><label for="filtro-autor">Filtrar por autor</label>
         <select class="control" id="filtro-autor" ${c.cargando && !estado.autores.length ? "disabled" : ""}>
           <option value="">Todos los autores</option>
@@ -280,7 +296,25 @@ function pintar_catalogo() {
     </div>
     ${cuerpo}
     ${paginacion}`;
+  if (cursor) {
+    const busqueda = document.getElementById("filtro-titulo");
+    busqueda.focus({ preventScroll: true });
+    busqueda.setSelectionRange(...cursor);
+  }
   activar_portadas();
+}
+
+// La búsqueda se pide sola al dejar de escribir un momento, o en seguida con Enter.
+const ESPERA_DE_BUSQUEDA = 350;
+let temporizador_de_busqueda = null;
+function aplicar_busqueda() {
+  clearTimeout(temporizador_de_busqueda);
+  const c = estado.catalogo;
+  const titulo = c.busqueda.trim();
+  if (titulo === c.titulo) return;
+  c.titulo = titulo; c.pagina = 1;
+  c.total = null;  // el total de antes era de otra búsqueda
+  cargar_catalogo();
 }
 
 // ---------- detalle ----------
@@ -818,6 +852,12 @@ document.addEventListener("click", evento => {
   const libro_de = () => p.libros.find(l => l.id === Number(objetivo.dataset.id));
   if (accion === "reintentar") navegar();
   if (accion === "quitar-filtro") { c.filtro = ""; c.pagina = 1; c.total = null; cargar_catalogo(); }
+  if (accion === "quitar-busqueda") {
+    clearTimeout(temporizador_de_busqueda);
+    c.titulo = ""; c.busqueda = ""; c.pagina = 1; c.total = null;
+    cargar_catalogo();
+    document.getElementById("filtro-titulo")?.focus();
+  }
   // Mientras carga no se cambia de página: así un doble clic no salta dos páginas ni llega a una vacía.
   if (accion === "anterior" && !c.cargando && c.pagina > 1) { c.pagina -= 1; cargar_catalogo(); }
   if (accion === "siguiente" && !c.cargando && !es_la_ultima_pagina()) { c.pagina += 1; cargar_catalogo(); }
@@ -861,6 +901,12 @@ document.addEventListener("input", evento => {
   // El gusto se guarda al escribir: si el panel se repinta, el texto no se pierde.
   if (evento.target.id === "gusto") { estado.recomendador.gusto = evento.target.value; return; }
   if (evento.target.id === "chat-texto") { estado.chat.borrador = evento.target.value; return; }
+  if (evento.target.id === "filtro-titulo") {
+    estado.catalogo.busqueda = evento.target.value;
+    clearTimeout(temporizador_de_busqueda);
+    temporizador_de_busqueda = setTimeout(aplicar_busqueda, ESPERA_DE_BUSQUEDA);
+    return;
+  }
   const campos = { "f-nombre": "nombre", "f-autor": "autor", "f-editorial": "editorial" };
   const campo = campos[evento.target.id];
   if (!campo || !estado.panel.errores[campo]) return;
@@ -874,6 +920,7 @@ document.addEventListener("submit", evento => {
   if (evento.target.id === "form-libro") guardar_libro(evento);
   if (evento.target.id === "form-recomendador") pedir_recomendaciones(evento);
   if (evento.target.id === "form-chat") enviar_mensaje_chat(evento);
+  if (evento.target.id === "form-busqueda") { evento.preventDefault(); aplicar_busqueda(); }
 });
 
 document.addEventListener("keydown", evento => {

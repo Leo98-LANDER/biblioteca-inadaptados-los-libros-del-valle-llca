@@ -92,7 +92,8 @@ pone `alembic.ini` (`prepend_sys_path = %(here)s`) y lo pone uvicorn cuando se c
 - **`app/api.py`**: la app de FastAPI con el CRUD de `/libros` y `/login` (OAuth2 password flow: el
   `username` del formulario es el `correo` del bibliotecario). Las rutas que escriben (POST, PUT y
   DELETE) llevan `dependencies=gafete`; las que leen están abiertas. `GET /libros` filtra por
-  `autor_id`, ordena por id y luego recorta con `skip` y `limit` (de 1 a 100, por omisión 10); el total con el filtro
+  `autor_id` y por `titulo` (parcial, sin mayúsculas ni acentos: `catalogo.filtro_por_titulo` usa `translate()` de
+  PostgreSQL con `CON_ACENTO`/`SIN_ACENTO`, sin la extensión unaccent, y toma `%` y `_` como letras), ordena por id y luego recorta con `skip` y `limit` (de 1 a 100, por omisión 10); el total con el filtro
   va en el encabezado `X-Total-Libros` (`ENCABEZADO_TOTAL`), y el front lo usa para "Página 1 de 20 · 200 libros" y para
   cambiar "Siguiente" por "Volver al inicio" en la última página (con una sola página, "Siguiente" queda desactivado).
   `GET /autores` y `GET /editoriales` (abiertos, en orden alfabético por nombre) existen para que el front muestre nombres.
@@ -120,7 +121,9 @@ pone `alembic.ini` (`prepend_sys_path = %(here)s`) y lo pone uvicorn cuando se c
 - **`frontend/app.js`**: una sola página con rutas por hash (`#catalogo`, `#libro-<id>`,
   `#iniciar-sesion`, `#panel`). Guarda el token en `sessionStorage`; un 401 en una escritura lo borra
   y manda a iniciar sesión. `revisar_vencimiento()` lee el `exp` del token (sin revisar la firma) y avisa que la sesión
-  venció al cargar, al volver a la pestaña (`visibilitychange`) o en el momento en que vence (un `setTimeout`). Traduce los 422 (vienen en inglés) a mensajes en español por campo. Todo
+  venció al cargar, al volver a la pestaña (`visibilitychange`) o en el momento en que vence (un `setTimeout`).
+  El catálogo busca por título mientras se escribe (`aplicar_busqueda`, tras `ESPERA_DE_BUSQUEDA` ms o con Enter) y, al
+  repintar, le regresa al campo el foco y el cursor. Traduce los 422 (vienen en inglés) a mensajes en español por campo. Todo
   dato de la API pasa por `escapar()` antes de ir a `innerHTML`. Las portadas son `<img loading="lazy">` a
   `/portadas/<isbn>` encima de un marcador de posición; `activar_portadas()` quita la imagen si no carga.
   `cargar_catalogo()` numera sus peticiones (`ultima_peticion_catalogo`) e ignora la respuesta o el error de cualquiera

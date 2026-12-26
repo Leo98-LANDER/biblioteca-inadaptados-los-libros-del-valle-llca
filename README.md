@@ -14,7 +14,7 @@ y panel de la bibliotecaria) es HTML, CSS y JavaScript sin build, y lo sirve la 
 | `GET` | `/autores` | no | Todos los autores (`id` y `nombre`), en orden alfabético |
 | `GET` | `/editoriales` | no | Todas las editoriales (`id` y `nombre`), en orden alfabético |
 | `POST` | `/login` | no | Recibe `username` (correo) y `password`; devuelve un `access_token` |
-| `GET` | `/libros` | no | Lista libros por id, con `isbn`, `categoria` y `nivel_lectura`. Acepta `autor_id`, `skip` (≥ 0) y `limit` (1 a 100, por omisión 10). El total va en el encabezado `X-Total-Libros` |
+| `GET` | `/libros` | no | Lista libros por id, con `isbn`, `categoria` y `nivel_lectura`. Acepta `autor_id`, `titulo` (búsqueda parcial, sin distinguir mayúsculas ni acentos), `skip` (≥ 0) y `limit` (1 a 100, por omisión 10). El total va en el encabezado `X-Total-Libros` |
 | `GET` | `/libros/{id}` | no | Un libro, o 404 si no existe |
 | `POST` | `/libros` | sí | Crea un libro |
 | `PUT` | `/libros/{id}` | sí | Reemplaza un libro |

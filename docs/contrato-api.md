@@ -46,9 +46,13 @@ Opcionales del estándar OAuth2: `grant_type` (solo `password`), `scope`, `clien
 - 401 `{"detail": "Correo o contraseña incorrectos"}` (sin encabezado `WWW-Authenticate`)
 - 422 si falta un campo: `{"type": "missing", "loc": ["body", "username"], "msg": "Field required", "input": null}`
 
-**GET /libros**: parámetros de consulta: `autor_id` (entero, opcional), `skip` (≥ 0, por omisión 0) y `limit` (de 1 a 100,
-por omisión 10). Ordena por `id`; el filtro `autor_id` se aplica antes de `skip` y `limit`. Una página vacía es `200 []`.
-El encabezado `X-Total-Libros` dice cuántos libros hay en total con ese filtro, sin contar `skip` ni `limit`; con él, el
+**GET /libros**: parámetros de consulta: `autor_id` (entero, opcional), `titulo` (texto de hasta 200 caracteres,
+opcional), `skip` (≥ 0, por omisión 0) y `limit` (de 1 a 100, por omisión 10). Ordena por `id`; los filtros se aplican
+antes de `skip` y `limit`. Una página vacía es `200 []`.
+`titulo` busca libros cuyo nombre **contiene** ese texto, sin distinguir mayúsculas ni acentos (también ñ/n, ü/u y ç/c):
+`titulo=paramo` encuentra «Pedro Páramo», y `titulo=ÑANDU` encontraría «ñandú». `%` y `_` se buscan como letras, no como
+comodines. Vacío o solo espacios es como no mandarlo. Se combina con `autor_id`: tienen que cumplirse los dos.
+El encabezado `X-Total-Libros` dice cuántos libros hay en total con esos filtros, sin contar `skip` ni `limit`; con él, el
 sitio calcula cuántas páginas hay (`X-Total-Libros: 200` → 20 páginas de 10). El cuerpo sigue siendo solo la lista de
 libros: el total va en el encabezado para no cambiar la forma de la respuesta.
 Cada libro trae también `isbn`, `categoria` y `nivel_lectura`, que pueden ser `null` (por ejemplo, en un libro dado de alta
@@ -59,6 +63,7 @@ desde el panel). `categoria` es una de: Narrativa, Fantasía, Ciencia ficción, 
 - 422 `limit=101`: `{"type": "less_than_equal", "loc": ["query", "limit"], "msg": "Input should be less than or equal to 100", "input": "101", "ctx": {"le": 100}}`
 - 422 `skip=-1`: `{"type": "greater_than_equal", "loc": ["query", "skip"], "msg": "Input should be greater than or equal to 0", "input": "-1", "ctx": {"ge": 0}}`
 - 422 `autor_id=abc`: `{"type": "int_parsing", "loc": ["query", "autor_id"], "msg": "Input should be a valid integer, unable to parse string as an integer", "input": "abc"}`
+- 422 `titulo` de 201 caracteres: `{"type": "string_too_long", "loc": ["query", "titulo"], "msg": "String should have at most 200 characters", "input": "xxx…", "ctx": {"max_length": 200}}`
 
 **GET /libros/{libro_id}** → `200 {"id": 1, "nombre": "Pedro Páramo", "autor_id": 1, "editorial_id": 1, "isbn": "9788437502267", "categoria": "Narrativa", "nivel_lectura": "Preparatoria"}`
 - 404 `{"detail": "No existe un libro con id 999999"}`

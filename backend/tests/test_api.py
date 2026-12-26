@@ -298,3 +298,76 @@ def test_ia_convierte_un_error_del_proveedor_en_error_502(monkeypatch):
         ia.recomendar("algo corto", [{"id": 1, "nombre": "x", "autor": "y", "editorial": "z"}])
 
     assert error.value.codigo == 502
+
+
+# ---------- Búsqueda por título (GET /libros?titulo=...) ----------
+
+def nombres_de(respuesta) -> list[str]:
+    return [libro["nombre"] for libro in respuesta.json()]
+
+
+@pytest.fixture
+def libros_para_buscar(sesion_de_prueba):
+    """Tres libros con nombres que no están en el catálogo, dentro de la transacción de la prueba."""
+    from app.modelos import Editorial
+
+    rulfo = sesion_de_prueba.query(Autor).filter_by(nombre="Juan Rulfo").one()
+    otra = Autor(nombre="Autora de la búsqueda de prueba")
+    sesion_de_prueba.add(otra)
+    sesion_de_prueba.flush()
+    editorial_id = sesion_de_prueba.query(Editorial).order_by(Editorial.id).first().id
+    sesion_de_prueba.add_all([
+        Libro(nombre="Zzq Ñandú ÉLITE", autor_id=rulfo.id, editorial_id=editorial_id),
+        Libro(nombre="zzq nandu elite, segunda parte", autor_id=otra.id, editorial_id=editorial_id),
+        Libro(nombre="Zzq 100% real_prueba", autor_id=otra.id, editorial_id=editorial_id),
+    ])
+    sesion_de_prueba.flush()
+    return {"rulfo": rulfo, "otra": otra}
+
+
+@pytest.mark.parametrize("titulo", ["ñandú élite", "NANDU ELITE", "Nandú", "zzq ñ"])
+def test_buscar_por_titulo_es_parcial_y_no_distingue_mayusculas_ni_acentos(cliente, libros_para_buscar, titulo):
+    respuesta = cliente.get("/libros", params={"titulo": titulo})
+
+    assert respuesta.status_code == 200
+    assert nombres_de(respuesta) == ["Zzq Ñandú ÉLITE", "zzq nandu elite, segunda parte"]
+    assert respuesta.headers["X-Total-Libros"] == "2"
+
+
+def test_buscar_paramo_sin_acento_encuentra_pedro_paramo(cliente):
+    assert "Pedro Páramo" in nombres_de(cliente.get("/libros", params={"titulo": "paramo", "limit": 100}))
+
+
+def test_la_busqueda_se_combina_con_el_autor_y_el_total_cuenta_lo_filtrado(cliente, libros_para_buscar):
+    de_rulfo = cliente.get("/libros", params={"titulo": "nandu", "autor_id": libros_para_buscar["rulfo"].id})
+    recortada = cliente.get("/libros", params={"titulo": "nandu", "limit": 1})
+
+    assert nombres_de(de_rulfo) == ["Zzq Ñandú ÉLITE"]
+    assert de_rulfo.headers["X-Total-Libros"] == "1"
+    # El total no depende del recorte: cuenta todos los que coinciden.
+    assert len(recortada.json()) == 1
+    assert recortada.headers["X-Total-Libros"] == "2"
+
+
+@pytest.mark.parametrize("titulo, total", [
+    ("100%", "1"),        # el % es una letra más
+    ("zzq%real", "0"),    # si % fuera comodín, encontraría «Zzq 100% real_prueba»
+    ("l_p", "1"),         # «real_prueba»
+    ("1_0", "0"),         # si _ fuera comodín, encontraría «100»
+])
+def test_los_comodines_de_like_se_buscan_como_letras(cliente, libros_para_buscar, titulo, total):
+    assert cliente.get("/libros", params={"titulo": titulo}).headers["X-Total-Libros"] == total
+
+
+@pytest.mark.parametrize("titulo", ["", "   "])
+def test_un_titulo_vacio_o_de_espacios_no_filtra(cliente, sesion_de_prueba, titulo):
+    total = Catalogo(sesion_de_prueba).total_libros()
+
+    assert cliente.get("/libros", params={"titulo": titulo}).headers["X-Total-Libros"] == str(total)
+
+
+def test_un_titulo_de_mas_de_200_caracteres_responde_422(cliente):
+    respuesta = cliente.get("/libros", params={"titulo": "x" * 201})
+
+    assert respuesta.status_code == 422
+    assert respuesta.json()["detail"][0]["loc"] == ["query", "titulo"]

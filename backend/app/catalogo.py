@@ -1,9 +1,34 @@
+import unicodedata
+
+from sqlalchemy import func
+
 from app.modelos import Libro
 from app.excepciones import LibroNoEncontradoError
 
 # Los valores que usa el catálogo de clásicos (backend/datos/catalogo_clasicos.json).
 CATEGORIAS = ("Narrativa", "Fantasía", "Ciencia ficción", "Terror y misterio", "Poesía", "Teatro", "Ensayo")
 NIVELES_DE_LECTURA = ("Secundaria", "Preparatoria", "Universidad")
+
+
+def quitar_acentos(texto: str) -> str:
+    """'Pedro Páramo' -> 'Pedro Paramo'. También quita diéresis, tildes y cedillas (ñ -> n, ç -> c)."""
+    descompuesto = unicodedata.normalize("NFD", texto)
+    return unicodedata.normalize("NFC", "".join(c for c in descompuesto if not unicodedata.combining(c)))
+
+
+# Las letras que en la base se cambian por su versión sin acento, con translate() de PostgreSQL. Así no hace
+# falta instalar la extensión unaccent. SIN_ACENTO sale de quitar_acentos, así que las dos listas siempre cuadran.
+CON_ACENTO = "áàâäãåéèêëíìîïóòôöõúùûüñçýÿÁÀÂÄÃÅÉÈÊËÍÌÎÏÓÒÔÖÕÚÙÛÜÑÇÝŸ"
+SIN_ACENTO = "".join(quitar_acentos(letra) for letra in CON_ACENTO)
+
+
+def filtro_por_titulo(titulo: str):
+    """La condición "el nombre contiene `titulo`", sin distinguir mayúsculas ni acentos.
+
+    % y _ se buscan como letras normales, no como comodines de LIKE.
+    """
+    buscado = quitar_acentos(titulo).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return func.translate(Libro.nombre, CON_ACENTO, SIN_ACENTO).ilike(f"%{buscado}%", escape="\\")
 
 
 class Catalogo:

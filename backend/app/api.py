@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app import chat, ia, portadas
 from app.basedatos import obtener_sesion
-from app.catalogo import Catalogo
+from app.catalogo import Catalogo, filtro_por_titulo
 from app.esquemas import (
     AutorLeer, EditorialLeer, LibroLeer, LibroCrear, LibrosActualizar, RecomendacionLeer,
     RecomendacionPedir, Token,
@@ -67,6 +67,7 @@ def login(
 def listar_libros(
     respuesta: Response,
     autor_id: int | None = None,
+    titulo: str | None = Query(default=None, max_length=200),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=10, ge=1, le=100),
     sesion: Session = Depends(obtener_sesion),
@@ -74,7 +75,10 @@ def listar_libros(
     consulta = sesion.query(Libro).order_by(Libro.id)
     if autor_id is not None:
         consulta = consulta.filter_by(autor_id=autor_id)
-    # Cuántos libros hay en total con este filtro, para que el sitio sepa cuántas páginas hay.
+    # Búsqueda parcial por título, sin distinguir mayúsculas ni acentos. Vacío o solo espacios = sin búsqueda.
+    if titulo is not None and titulo.strip():
+        consulta = consulta.filter(filtro_por_titulo(titulo.strip()))
+    # Cuántos libros hay en total con estos filtros, para que el sitio sepa cuántas páginas hay.
     respuesta.headers[ENCABEZADO_TOTAL] = str(consulta.count())
     # El filtro va antes del recorte: la tanda se toma de los libros ya filtrados.
     return consulta.offset(skip).limit(limit).all()
