@@ -9,6 +9,29 @@ Después se corrigieron 8 libros, y cada uno se volvió a verificar con la misma
   La editorial de Flores para Algernon (Ediciones SM) sale de la otra ficha que Open Library tiene con el mismo
   ISBN ([OL23089243M](https://openlibrary.org/books/OL23089243M)), porque la ficha a la que lleva el ISBN no la registra.
 
+El 2026-12-26 se revisaron los libros que podían ser solo una parte de la obra (un tomo, una selección o una
+antología) y se cambió la edición de 8. Cada una se verificó con la misma función, y en todas se revisaron las páginas
+y la portada:
+
+- **69, Don Quijote de la Mancha:** la edición de El Sol (159 páginas) era solo un volumen. Ahora es la del IV
+  Centenario de la Real Academia Española (Alfaguara, 1249 páginas).
+- **106, Los viajes de Gulliver:** de Edival (203 páginas; su ficha junta cuatro ISBN en dos pares, lo que suele indicar dos tomos) a
+  Cátedra, Letras Universales (578 páginas).
+- **112, Moby Dick:** de una edición juvenil de Panamericana a Penguin Clásicos (697 páginas, traducción de Enrique
+  Pezzoni).
+- **120, Los hermanos Karamázov:** de Grupo Editorial Tomo (399 páginas) a Cátedra, Letras Universales (1117 páginas).
+- **121, Ana Karenina:** de Edimat (424 páginas) a Ediciones B (1023 páginas).
+- **123, Los miserables:** de Booket (la ficha no dice cuántas páginas tiene) a Losada, Grandes Clásicos (1184 páginas
+  en un tomo).
+- **148, Poema de mio Cid:** de una selección de Santillana a la edición de José Jesús de Bustos Tovar (Alianza, 329
+  páginas).
+- **178, Fausto:** de Océano (la ficha no dice si trae la segunda parte) a Cátedra, Letras Universales (448 páginas,
+  con las dos partes).
+
+**169, Hojas de hierba, se quedó como estaba.** La edición actual es una antología bilingüe (171 páginas), no la obra
+completa. Hay ediciones completas en español (Galaxia Gutenberg, ISBN 9788416072620 y 9788417747367; Visor Libros,
+ISBN 9788475221069), pero sus fichas de Open Library no están marcadas en español, así que no pasan esta verificación.
+
 - Libros en `backend/datos/catalogo_clasicos.json`: **200**
 - Edición verificada (el ISBN existe, es la edición anotada, está en español y el título coincide): **200**
 - Con portada en la Covers API: **186** (los demás muestran el marcador de posición)
@@ -85,7 +108,7 @@ Las categorías y los niveles de lectura no vienen de Open Library: los asignamo
 | 66 | Aura | Carlos Fuentes | 9780374511715 | [OL5184301M](https://openlibrary.org/books/OL5184301M) | verificada | sí |
 | 67 | Cuentos de amor, de locura y de muerte | Horacio Quiroga | 9789509956940 | [OL13003633M](https://openlibrary.org/books/OL13003633M) | verificada | sí |
 | 68 | La sombra del viento | Carlos Ruiz Zafón | 9788408163435 | [OL37070014M](https://openlibrary.org/books/OL37070014M) | verificada | sí |
-| 69 | Don Quijote de la Mancha | Miguel de Cervantes | 9788479690632 | [OL26643705M](https://openlibrary.org/books/OL26643705M) | verificada | sí |
+| 69 | Don Quijote de la Mancha | Miguel de Cervantes | 9788420467283 | [OL25416862M](https://openlibrary.org/books/OL25416862M) | verificada | sí |
 | 70 | Lazarillo de Tormes | Anónimo | 9789871165063 | [OL13196664M](https://openlibrary.org/books/OL13196664M) | verificada | sí |
 | 71 | El conde Lucanor | Don Juan Manuel | 9788421618615 | [OL13217622M](https://openlibrary.org/books/OL13217622M) | verificada | sí |
 | 72 | La vida del Buscón | Francisco de Quevedo | 9788412186444 | [OL51162224M](https://openlibrary.org/books/OL51162224M) | verificada | sí |
@@ -122,13 +145,13 @@ Las categorías y los niveles de lectura no vienen de Open Library: los asignamo
 | 103 | El reino de este mundo | Alejo Carpentier | 9786074571240 | [OL26326956M](https://openlibrary.org/books/OL26326956M) | verificada | sí |
 | 104 | La tregua | Mario Benedetti | 9789707311169 | [OL9179755M](https://openlibrary.org/books/OL9179755M) | verificada | sí |
 | 105 | Robinson Crusoe | Daniel Defoe | 9788447303199 | [OL32836836M](https://openlibrary.org/books/OL32836836M) | verificada | sí |
-| 106 | Los viajes de Gulliver | Jonathan Swift | 9788474040432 | [OL40204694M](https://openlibrary.org/books/OL40204694M) | verificada | sí |
+| 106 | Los viajes de Gulliver | Jonathan Swift | 9788437610948 | [OL13241750M](https://openlibrary.org/books/OL13241750M) | verificada | sí |
 | 107 | Orgullo y prejuicio | Jane Austen | 9788490702383 | [OL34892003M](https://openlibrary.org/books/OL34892003M) | verificada | sí |
 | 108 | Jane Eyre | Charlotte Brontë | 9788437614496 | [OL60467101M](https://openlibrary.org/books/OL60467101M) | verificada | sí |
 | 109 | Oliver Twist | Charles Dickens | 9788491040958 | [OL27934802M](https://openlibrary.org/books/OL27934802M) | verificada | sí |
 | 110 | Canción de Navidad | Charles Dickens | 9788431628109 | [OL9345112M](https://openlibrary.org/books/OL9345112M) | verificada | sí |
 | 111 | Mujercitas | Louisa May Alcott | 9788491050476 | [OL28822667M](https://openlibrary.org/books/OL28822667M) | verificada | sí |
-| 112 | Moby Dick | Herman Melville | 9789583001215 | [OL13069874M](https://openlibrary.org/books/OL13069874M) | verificada | sí |
+| 112 | Moby Dick | Herman Melville | 9788491050209 | [OL27233265M](https://openlibrary.org/books/OL27233265M) | verificada | sí |
 | 113 | Las aventuras de Tom Sawyer | Mark Twain | 9789685146470 | [OL37736704M](https://openlibrary.org/books/OL37736704M) | verificada | sí |
 | 114 | El gran Gatsby | F. Scott Fitzgerald | 9789977584102 | [OL27978955M](https://openlibrary.org/books/OL27978955M) | verificada | sí |
 | 115 | Matar a un ruiseñor | Harper Lee | 9788484508557 | [OL60438323M](https://openlibrary.org/books/OL60438323M) | verificada | sí |
@@ -136,10 +159,10 @@ Las categorías y los niveles de lectura no vienen de Open Library: los asignamo
 | 117 | De ratones y hombres | John Steinbeck | 9788435018630 | [OL26419075M](https://openlibrary.org/books/OL26419075M) | verificada | sí |
 | 118 | La perla | John Steinbeck | 9789509009004 | [OL9139635M](https://openlibrary.org/books/OL9139635M) | verificada | sí |
 | 119 | El viejo y el mar | Ernest Hemingway | 9788432033568 | [OL37829055M](https://openlibrary.org/books/OL37829055M) | verificada | sí |
-| 120 | Los hermanos Karamázov | Fiódor Dostoievski | 9789706668486 | [OL31897459M](https://openlibrary.org/books/OL31897459M) | verificada | sí |
-| 121 | Ana Karenina | León Tolstói | 9788484036555 | [OL9145698M](https://openlibrary.org/books/OL9145698M) | verificada | sí |
+| 120 | Los hermanos Karamázov | Fiódor Dostoievski | 9788437606385 | [OL59504329M](https://openlibrary.org/books/OL59504329M) | verificada | sí |
+| 121 | Ana Karenina | León Tolstói | 9788440677686 | [OL60289896M](https://openlibrary.org/books/OL60289896M) | verificada | sí |
 | 122 | Madame Bovary | Gustave Flaubert | 9788484035817 | [OL13323173M](https://openlibrary.org/books/OL13323173M) | verificada | sí |
-| 123 | Los miserables | Victor Hugo | 9788408054023 | [OL9572894M](https://openlibrary.org/books/OL9572894M) | verificada | sí |
+| 123 | Los miserables | Victor Hugo | 9789500393829 | [OL12952767M](https://openlibrary.org/books/OL12952767M) | verificada | sí |
 | 124 | El conde de Montecristo | Alejandro Dumas | 9788466307383 | [OL9133978M](https://openlibrary.org/books/OL9133978M) | verificada | sí |
 | 125 | Los tres mosqueteros | Alejandro Dumas | 9788419087867 | [OL60549090M](https://openlibrary.org/books/OL60549090M) | verificada | sí |
 | 126 | La metamorfosis | Franz Kafka | 9798507494323 | [OL48899749M](https://openlibrary.org/books/OL48899749M) | verificada | no |
@@ -164,7 +187,7 @@ Las categorías y los niveles de lectura no vienen de Open Library: los asignamo
 | 145 | El retrato de Dorian Gray | Oscar Wilde | 9786073117364 | [OL44781670M](https://openlibrary.org/books/OL44781670M) | verificada | sí |
 | 146 | Rebelión en la granja | George Orwell | 9786070782633 | [OL37622878M](https://openlibrary.org/books/OL37622878M) | verificada | sí |
 | 147 | El mundo de Sofía | Jostein Gaarder | 9788498414516 | [OL25894903M](https://openlibrary.org/books/OL25894903M) | verificada | sí |
-| 148 | Poema de mio Cid | Anónimo | 9788429448870 | [OL13230107M](https://openlibrary.org/books/OL13230107M) | verificada | sí |
+| 148 | Poema de mio Cid | Anónimo | 9788420659497 | [OL13192631M](https://openlibrary.org/books/OL13192631M) | verificada | sí |
 | 149 | Coplas por la muerte de su padre | Jorge Manrique | 9788470394171 | [OL1825181M](https://openlibrary.org/books/OL1825181M) | verificada | sí |
 | 150 | Rimas y leyendas | Gustavo Adolfo Bécquer | 9788423900039 | [OL35352451M](https://openlibrary.org/books/OL35352451M) | verificada | sí |
 | 151 | Campos de Castilla | Antonio Machado | 9788496932746 | [OL30726955M](https://openlibrary.org/books/OL30726955M) | verificada | no |
@@ -194,7 +217,7 @@ Las categorías y los niveles de lectura no vienen de Open Library: los asignamo
 | 175 | Romeo y Julieta | William Shakespeare | 9789930947821 | [OL60558832M](https://openlibrary.org/books/OL60558832M) | verificada | sí |
 | 176 | Macbeth | William Shakespeare | 9788491050421 | [OL34008810M](https://openlibrary.org/books/OL34008810M) | verificada | no |
 | 177 | El avaro | Molière | 9789871165179 | [OL13196669M](https://openlibrary.org/books/OL13196669M) | verificada | sí |
-| 178 | Fausto | Johann Wolfgang von Goethe | 9788449412240 | [OL13273466M](https://openlibrary.org/books/OL13273466M) | verificada | sí |
+| 178 | Fausto | Johann Wolfgang von Goethe | 9788437606774 | [OL9130255M](https://openlibrary.org/books/OL9130255M) | verificada | sí |
 | 179 | Casa de muñecas | Henrik Ibsen | 9788497647045 | [OL9154760M](https://openlibrary.org/books/OL9154760M) | verificada | sí |
 | 180 | Esperando a Godot | Samuel Beckett | 9789509779792 | [OL9336203M](https://openlibrary.org/books/OL9336203M) | verificada | sí |
 | 181 | La muerte de un viajante | Arthur Miller | 9788483107072 | [OL13321796M](https://openlibrary.org/books/OL13321796M) | verificada | sí |

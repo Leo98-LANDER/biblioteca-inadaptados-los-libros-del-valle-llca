@@ -656,11 +656,11 @@
     {
       "nombre": "Don Quijote de la Mancha",
       "autor": "Miguel de Cervantes",
-      "editorial": "El Sol",
-      "isbn": "9788479690632",
+      "editorial": "Alfaguara",
+      "isbn": "9788420467283",
       "categoria": "Narrativa",
       "nivel_lectura": "Universidad",
-      "edicion_open_library": "/books/OL26643705M"
+      "edicion_open_library": "/books/OL25416862M"
     },
     {
       "nombre": "Lazarillo de Tormes",
@@ -989,11 +989,11 @@
     {
       "nombre": "Los viajes de Gulliver",
       "autor": "Jonathan Swift",
-      "editorial": "Edival-Alfredo Ortells",
-      "isbn": "9788474040432",
+      "editorial": "Cátedra",
+      "isbn": "9788437610948",
       "categoria": "Narrativa",
       "nivel_lectura": "Secundaria",
-      "edicion_open_library": "/books/OL40204694M"
+      "edicion_open_library": "/books/OL13241750M"
     },
     {
       "nombre": "Orgullo y prejuicio",
@@ -1043,11 +1043,11 @@
     {
       "nombre": "Moby Dick",
       "autor": "Herman Melville",
-      "editorial": "Panamericana Editorial",
-      "isbn": "9789583001215",
+      "editorial": "Penguin Clásicos",
+      "isbn": "9788491050209",
       "categoria": "Narrativa",
       "nivel_lectura": "Preparatoria",
-      "edicion_open_library": "/books/OL13069874M"
+      "edicion_open_library": "/books/OL27233265M"
     },
     {
       "nombre": "Las aventuras de Tom Sawyer",
@@ -1115,20 +1115,20 @@
     {
       "nombre": "Los hermanos Karamázov",
       "autor": "Fiódor Dostoievski",
-      "editorial": "Grupo Editorial Tomo",
-      "isbn": "9789706668486",
+      "editorial": "Cátedra",
+      "isbn": "9788437606385",
       "categoria": "Narrativa",
       "nivel_lectura": "Universidad",
-      "edicion_open_library": "/books/OL31897459M"
+      "edicion_open_library": "/books/OL59504329M"
     },
     {
       "nombre": "Ana Karenina",
       "autor": "León Tolstói",
-      "editorial": "Edimat Libros",
-      "isbn": "9788484036555",
+      "editorial": "Ediciones B",
+      "isbn": "9788440677686",
       "categoria": "Narrativa",
       "nivel_lectura": "Universidad",
-      "edicion_open_library": "/books/OL9145698M"
+      "edicion_open_library": "/books/OL60289896M"
     },
     {
       "nombre": "Madame Bovary",
@@ -1142,11 +1142,11 @@
     {
       "nombre": "Los miserables",
       "autor": "Victor Hugo",
-      "editorial": "Booket",
-      "isbn": "9788408054023",
+      "editorial": "Losada",
+      "isbn": "9789500393829",
       "categoria": "Narrativa",
       "nivel_lectura": "Preparatoria",
-      "edicion_open_library": "/books/OL9572894M"
+      "edicion_open_library": "/books/OL12952767M"
     },
     {
       "nombre": "El conde de Montecristo",
@@ -1367,11 +1367,11 @@
     {
       "nombre": "Poema de mio Cid",
       "autor": "Anónimo",
-      "editorial": "Santillana",
-      "isbn": "9788429448870",
+      "editorial": "Alianza Editorial",
+      "isbn": "9788420659497",
       "categoria": "Poesía",
       "nivel_lectura": "Preparatoria",
-      "edicion_open_library": "/books/OL13230107M"
+      "edicion_open_library": "/books/OL13192631M"
     },
     {
       "nombre": "Coplas por la muerte de su padre",
@@ -1637,11 +1637,11 @@
     {
       "nombre": "Fausto",
       "autor": "Johann Wolfgang von Goethe",
-      "editorial": "Grupo Oceano",
-      "isbn": "9788449412240",
+      "editorial": "Cátedra",
+      "isbn": "9788437606774",
       "categoria": "Teatro",
       "nivel_lectura": "Universidad",
-      "edicion_open_library": "/books/OL13273466M"
+      "edicion_open_library": "/books/OL9130255M"
     },
     {
       "nombre": "Casa de muñecas",
