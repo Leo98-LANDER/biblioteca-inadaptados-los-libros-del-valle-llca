@@ -135,8 +135,8 @@ def test_el_catalogo_dice_que_esta_prestado_sin_decir_a_quien(sesion_de_prueba):
     lineas = catalogo.splitlines()
 
     assert len(lineas) == sesion_de_prueba.query(Libro).count()
-    assert lineas[0].startswith(prestado.nombre) and lineas[0].endswith(f"prestado hasta {manana.isoformat()}")
-    assert lineas[1].startswith(vencido.nombre) and lineas[1].endswith(f"prestado; debía volver el {ayer.isoformat()}")
+    assert lineas[0].startswith(prestado.nombre) and lineas[0].endswith(f"prestado hasta el {chat.fecha_en_palabras(manana)}")
+    assert lineas[1].startswith(vencido.nombre) and lineas[1].endswith(f"prestado; debía volver el {chat.fecha_en_palabras(ayer)}")
     assert lineas[2].startswith(devuelto.nombre) and lineas[2].endswith("disponible")
     assert lineas[3].startswith(libre.nombre) and lineas[3].endswith("disponible")
     # Nada del lector llega a Gemini: ni su nombre, ni su dirección, ni su grado.
@@ -165,6 +165,61 @@ def test_las_reglas_aclaran_lo_que_no_dice_el_catalogo_y_no_ofrecen_prestar(envi
     assert "di que es conocimiento general" in instrucciones
     assert "Nunca ofrezcas anotar, apartar, prestar ni renovar un libro" in instrucciones
     assert "registra la bibliotecaria" in instrucciones
+
+
+@pytest.mark.parametrize("fecha, texto", [
+    (date(2027, 1, 9), "9 de enero de 2027"),
+    (date(2026, 12, 31), "31 de diciembre de 2026"),
+    (date(2028, 2, 29), "29 de febrero de 2028"),
+])
+def test_las_fechas_se_dicen_con_palabras(fecha, texto):
+    assert chat.fecha_en_palabras(fecha) == texto
+
+
+def test_a_gemini_le_llegan_las_fechas_con_palabras_y_nunca_como_2027_01_09(enviar, gemini, sesion_de_prueba):
+    hoy = date.today()
+    entrega = hoy + timedelta(days=14)
+    libro = sesion_de_prueba.query(Libro).order_by(Libro.id).first()
+    lector = Usuario(nombre="Lector Fechas", edad=20, direccion="Calle 1")
+    sesion_de_prueba.add(lector)
+    sesion_de_prueba.flush()
+    sesion_de_prueba.add(Prestamo(usuario_id=lector.id, libro_id=libro.id, fecha_inicio=hoy, fecha_entrega=entrega))
+    sesion_de_prueba.flush()
+    enviado = gemini("ok")
+
+    enviar("¿cuándo vuelve?")
+
+    instrucciones = enviado["config"].system_instruction
+    datos = instrucciones.removeprefix(chat.INSTRUCCIONES)
+    assert f"Hoy es {chat.fecha_en_palabras(hoy)}." in datos
+    assert f"prestado hasta el {chat.fecha_en_palabras(entrega)}" in datos
+    assert entrega.isoformat() not in datos and hoy.isoformat() not in datos
+    assert "«9 de enero de 2027», nunca como 2027-01-09" in instrucciones
+
+
+def test_si_preguntan_quien_tiene_un_libro_dice_que_no_puede_compartirlo_y_no_recibe_al_lector(
+        enviar, gemini, sesion_de_prueba):
+    pedro_paramo = sesion_de_prueba.query(Libro).filter(Libro.nombre == "Pedro Páramo").one()
+    lector = Usuario(nombre="Lectora Reservada", edad=41, direccion="Avenida Privada 9", grado="Universidad")
+    sesion_de_prueba.add(lector)
+    sesion_de_prueba.flush()
+    sesion_de_prueba.add(Prestamo(usuario_id=lector.id, libro_id=pedro_paramo.id, fecha_inicio=date.today(),
+                                  fecha_entrega=date.today() + timedelta(days=14)))
+    sesion_de_prueba.flush()
+    enviado = gemini("No puedo compartir esa información.")
+
+    respuesta = enviar("¿Quién tiene Pedro Páramo?")
+
+    assert respuesta.status_code == 200
+    instrucciones = enviado["config"].system_instruction
+    # La regla: la biblioteca sí guarda el dato, pero no se comparte; ya no dice que no existe.
+    assert "La biblioteca sí registra quién tiene cada libro" in instrucciones
+    assert "di que no puedes compartir esa" in instrucciones
+    assert "Nunca digas que la biblioteca no\n  guarda ese dato" in instrucciones
+    # Y a Gemini no le llega nada del lector: ni su nombre ni su dirección.
+    todo = instrucciones + " ".join(c.parts[0].text for c in enviado["contents"])
+    assert "Lectora Reservada" not in todo and "Avenida Privada" not in todo
+    assert "Pedro Páramo | Juan Rulfo" in instrucciones and "prestado hasta el" in instrucciones
 
 
 def test_si_gemini_bloquea_la_respuesta_contesta_algo_util(enviar, gemini):

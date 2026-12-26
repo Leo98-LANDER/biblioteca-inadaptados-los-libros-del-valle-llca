@@ -237,6 +237,8 @@ candados. Además, la base no permite dos préstamos sin devolver del mismo libr
 
 **Privacidad.** Los datos de los lectores solo salen por estas rutas, con sesión. `GET /libros` dice si un libro está
 disponible, nunca quién lo tiene, y a Gemini (el chat y el recomendador) nunca se le manda ningún dato de los lectores.
+Si en el chat preguntan quién tiene un libro, Elrond responde que no puede compartir esa información y que la
+bibliotecaria la consulta en El Concilio. Las fechas que recibe y dice van con palabras: «9 de enero de 2027».
 
 *Ejemplos tomados de respuestas reales de la API sobre la base de pruebas sembrada. /openapi.json solo declara 200/201/204
 y 422; los errores 400, 401, 404 y 409 salen del código (`app/api.py` y `app/seguridad.py`).*

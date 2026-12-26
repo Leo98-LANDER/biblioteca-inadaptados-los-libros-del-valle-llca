@@ -139,6 +139,8 @@ pone `alembic.ini` (`prepend_sys_path = %(here)s`) y lo pone uvicorn cuando se c
   pruebas cambian el recomendador con el fixture `recomendador_falso`. **A Gemini nunca se le manda un dato de los
   lectores**: el recomendador recibe solo id, nombre, autor y editorial de cada libro, y `chat.describir_catalogo` solo
   dice si un libro está prestado (sin devolver, aunque haya pasado su entrega) y hasta cuándo, nunca quién lo tiene.
+  Las fechas del chat van con palabras (`chat.fecha_en_palabras`: «9 de enero de 2027»), y `INSTRUCCIONES` le dicen que
+  la biblioteca sí guarda quién tiene cada libro, pero que no puede compartirlo.
 - **`app/portadas.py`**: `obtener_portada(isbn)` devuelve la ruta de la portada en `CARPETA_CACHE`
   (`backend/cache_portadas/`), descargándola la primera vez de la Covers API de Open Library con `requests` (10 s de
   límite). Si Open Library no tiene portada, deja un marcador `<isbn>.sin-portada` y no vuelve a preguntar en una semana.
