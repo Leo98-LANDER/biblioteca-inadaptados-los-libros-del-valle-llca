@@ -255,5 +255,5 @@ function conectar(funciones) {
   if (encontrados.size === TOTAL && !leer(CLAVE_TITULO)) setTimeout(entregar_premio, 1500);
 }
 
-return { conectar, mostrar_valle, pintar_estante, html_puertas, secreto_de_busqueda, secreto_de_chat };
+return { conectar, avisar, html_mellon, mostrar_valle, pintar_estante, html_puertas, secreto_de_busqueda, secreto_de_chat };
 })();

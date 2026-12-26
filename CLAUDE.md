@@ -55,7 +55,7 @@ en una base temporal `<base de pruebas>_migraciones` que crea y borra.
 ```
 CLAUDE.md · README.md · .gitignore · iniciar.py
 docs/                 documentación del proyecto
-frontend/             el sitio: index.html, estilos.css, app.js y rivendell.js (sin build; lo sirve api.py)
+frontend/             el sitio: index.html, estilos.css, app.js, rivendell.js y lectores.js (sin build; lo sirve api.py)
 backend/
 ├── app/              el paquete de la API (se importa como app.<módulo>)
 ├── alembic/          migraciones; alembic.ini junto a esta carpeta
@@ -146,7 +146,8 @@ pone `alembic.ini` (`prepend_sys_path = %(here)s`) y lo pone uvicorn cuando se c
   `obtener_buscador_de_portadas`; solo acepta ISBN del catálogo (404 si no) y responde 404 sin portada y 502 si la red
   falla. **Ninguna prueba descarga portadas**: `conftest.py` bloquea `requests.get` y manda la caché a `tmp_path`.
 - **`frontend/app.js`**: una sola página con rutas por hash (`#catalogo`, `#libro-<id>`,
-  `#iniciar-sesion`, `#panel`). Guarda el token en `sessionStorage`; un 401 en una escritura lo borra
+  `#iniciar-sesion`, `#panel`, y `#lectores` y `#lector-<id>`, que pinta `lectores.js`). `#panel`, `#lectores` y
+  `#lector-<id>` piden sesión: sin token, `pantalla_actual()` manda a `#iniciar-sesion`. Guarda el token en `sessionStorage`; un 401 en una escritura lo borra
   y manda a iniciar sesión. `revisar_vencimiento()` lee el `exp` del token (sin revisar la firma) y avisa que la sesión
   venció al cargar, al volver a la pestaña (`visibilitychange`) o en el momento en que vence (un `setTimeout`).
   El catálogo busca por título mientras se escribe (`aplicar_busqueda`, tras `ESPERA_DE_BUSQUEDA` ms o con Enter) y, al
@@ -155,8 +156,10 @@ pone `alembic.ini` (`prepend_sys_path = %(here)s`) y lo pone uvicorn cuando se c
   `/portadas/<isbn>` encima de un marcador de posición; `activar_portadas()` quita la imagen si no carga.
   `cargar_catalogo()` numera sus peticiones (`ultima_peticion_catalogo`) e ignora la respuesta o el error de cualquiera
   que no sea la última, para que un cambio rápido de autor no muestre libros de otro. Mientras carga, los botones de
-  página no hacen nada. Todo el código está dentro de un bloque `{ … }`: no deja variables globales; la única
-  excepción es `Rivendell`, que viene de `rivendell.js`.
+  página no hacen nada. En el catálogo, un libro con `disponible: false` lleva la etiqueta «Prestado»; el detalle dice su
+  estado y, con sesión y disponible, ofrece «Prestar este libro» (`Lectores.elegir_lector_para`). Todo el código está
+  dentro de un bloque `{ … }`: no deja variables globales; las únicas excepciones son `Rivendell` y `Lectores`, que vienen
+  de `rivendell.js` y `lectores.js`.
 - **`frontend/rivendell.js`**: el diseño «Biblioteca en Rivendell». Se carga antes que `app.js` y expone un solo
   global, `Rivendell`; `app.js` le presta `pedir`, `escapar`, `html_portada`, `activar_portadas` y el nombre de un autor
   con `Rivendell.conectar(...)`. Pinta la portada del valle (solo en `#catalogo`, con `mostrar_valle`), el libro
@@ -165,6 +168,25 @@ pone `alembic.ini` (`prepend_sys_path = %(here)s`) y lo pone uvicorn cuando se c
   `encontrar(clave)`, que los anota en `localStorage` (`biblioteca_secretos`) y entrega un premio al juntarlos todos.
   Los de la búsqueda y el chat los resuelve la página (`secreto_de_busqueda`, `secreto_de_chat`): no llegan a la API ni
   gastan cuota de Gemini. Para agregar uno, súmalo a `SECRETOS` y llama a `encontrar("su-clave")` cuando ocurra.
+  Expone también `avisar(texto, detalle)` y `html_mellon(clase)`, que usa `lectores.js`.
+- **`frontend/lectores.js`**: las pantallas de lectores y préstamos de El Concilio. Se carga después de `rivendell.js` y
+  antes de `app.js`, y expone un solo global, `Lectores`; `app.js` le presta `pedir`, `escapar`, `html_portada`,
+  `activar_portadas`, `contenido`, el nombre de un autor, `asegurar_autores`, `avisar` y `html_mellon` con
+  `Lectores.conectar(...)`, y llama a `mostrar(id)` al entrar a `#lectores` (sin id) o a `#lector-<id>`, y a `salir()` en
+  las demás pantallas. `html_pestanas` pinta las pestañas Libros / Lectores y préstamos (también en `#panel`).
+  - `#lectores`: «Entregas por atender» (`GET /prestamos?vencidos=true&por_vencer=true`, con «Ya lo devolvió»), la
+    búsqueda de lectores (`GET /lectores?nombre=`, paginada con `X-Total-Lectores`) y el alta.
+  - `#lector-<id>`: la tarjeta (`GET /lectores/{id}`): sus datos, `LUGARES` (2) lugares para libros con su plazo, un
+    buscador para prestarle uno, las insignias, los libros que ya devolvió y el avance por saga.
+  - **Insignias**: las decide la API (`app/prestamos.py`); aquí solo se dibujan. `medalla(nombre)` usa el trazo de
+    `TRAZOS` con el nombre de la insignia por libros leídos, y el trazo `saga` para todas las «Guardián de la saga: …».
+    Una insignia nueva en la API sale con el escudo de saga hasta que se le agregue su trazo. Al devolver un libro,
+    `devolver()` compara las insignias de antes y de después y anuncia las nuevas con `avisar`; si el libro es de una
+    saga, el aviso ofrece prestar el siguiente (`siguiente_de_la_saga`).
+  - Las reglas (2 libros, 14 días) las decide la API: `LUGARES` solo sirve para dibujar los lugares libres, así que si
+    cambias `MAXIMO_LIBROS_SIN_DEVOLVER`, cámbialo también ahí. Las respuestas atrasadas se ignoran (`ultima_carga`,
+    `ultima_busqueda`), `mandar()` no deja mandar dos cambios a la vez, y al cerrar sesión `olvidar()` borra de memoria todo
+    dato de los lectores. Todo dato de la API pasa por `escapar()`.
 - **Nombres del diseño**: el asistente del chat se llama **Elrond** (lo dicen `INSTRUCCIONES` en `app/chat.py`, que le
   piden no actuar escenas ni citar los libros o las películas, y los textos de la ventana en `app.js`). El panel de la
   bibliotecaria (`#panel`) se llama **El Concilio** en la navegación y en su encabezado; la ruta no cambia.

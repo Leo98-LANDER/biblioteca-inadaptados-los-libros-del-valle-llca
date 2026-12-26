@@ -47,6 +47,16 @@ con todos sus errores, está en [docs/contrato-api.md](docs/contrato-api.md).
 - Dos peticiones al mismo tiempo no pueden prestar el mismo libro dos veces ni pasar a un lector de su máximo.
 - Los datos de los lectores solo salen por estas rutas, con sesión. Gemini nunca los recibe.
 
+**En el sitio**, con sesión, El Concilio tiene dos pestañas: *Libros* (`#panel`) y *Lectores y préstamos*
+(`#lectores`). En `#lectores` están las entregas por atender (vencidas o que vencen en 3 días o menos, con el botón
+«Ya lo devolvió»), la búsqueda de lectores y el alta. Cada lector tiene su tarjeta en `#lector-<id>`: sus datos, sus
+dos lugares para libros con lo que le queda de plazo, un buscador para prestarle otro, sus insignias con su medalla, lo
+que le falta para la siguiente, su avance en cada saga y los libros que ya devolvió. Al devolver un libro de una saga, la
+tarjeta ofrece prestarle el siguiente, y si con esa devolución gana una insignia, la página lo anuncia. Desde el detalle
+de un libro disponible también se puede empezar un préstamo («Prestar este libro»). En el catálogo, los libros
+prestados llevan la etiqueta «Prestado», sin decir quién los tiene. Sin sesión, `#lectores` y `#lector-<id>` llevan a
+iniciar sesión.
+
 ## Requisitos
 
 - **Python 3.14** o más nuevo.
@@ -182,7 +192,7 @@ backend/
 ├── tests/          pruebas con pytest
 ├── .env.example    plantilla de la configuración
 └── requirements.txt
-frontend/           el sitio: index.html, estilos.css, app.js y rivendell.js, sin build
+frontend/           el sitio: index.html, estilos.css, app.js, rivendell.js y lectores.js, sin build
 docs/               documentación
 ```
 

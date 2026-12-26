@@ -398,3 +398,109 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .nav-enlace { padding: 0 3px; font-size: 15px; }
   .boton-cerrar-sesion, .boton-iniciar-sesion { padding: 0 6px; font-size: 14px; }
 }
+
+/* Ajustes tras la prueba en Chrome */
+::placeholder { color: var(--tinta-suave); opacity: 1; font-style: italic; }
+/* La portada se ve completa: si es más alta que el arco, se recorta solo por abajo. */
+.miniatura-imagen { width: 124px; height: auto; max-height: 190px; margin-left: -62px; object-position: top; }
+/* Elrond nunca queda encima de otro botón: es redondo y el contenido le deja libre su orilla. */
+@media (max-width: 1719px) {
+  .chat-abrir { width: 56px; height: 56px; padding: 0; gap: 0; border-radius: 50%; font-size: 0; }
+  .chat-abrir svg { width: 26px; height: 26px; }
+}
+@media (min-width: 601px) and (max-width: 1379px) {
+  .con-chat .contenido, .con-chat .destacado-interior { padding-right: 96px; }
+}
+/* El aviso de un secreto no tapa las puertas de Elrond. */
+@media (max-width: 1100px) {
+  body:has(.chat-ventana) .aviso-secreto:not(.grande) { top: auto; bottom: 112px; }
+}
+@media (max-height: 620px) {
+  .chat-puertas { display: block; height: 96px; }
+  .chat-ventana { border-radius: 90px 90px 14px 14px; }
+}
+@media (max-height: 460px) {
+  .chat-puertas { display: none; }
+  .chat-ventana { border-radius: 14px; }
+}
+@media (max-width: 600px) { .chat-ventana { border-radius: 0; } }
+
+/* Lectores y préstamos */
+.pestanas { display: flex; flex-wrap: wrap; gap: 4px 24px; border-bottom: 1px solid var(--borde); }
+.pestanas a { min-height: 44px; display: inline-flex; align-items: center; margin-bottom: -1px; border-bottom: 3px solid transparent; color: var(--tinta-suave); font-size: 18px; font-weight: 600; text-decoration: none; }
+.pestanas a[aria-current] { color: var(--tinta); border-bottom-color: var(--amarillo); }
+.plazo { display: inline-block; padding: 2px 10px; border-radius: 6px; font-size: 16px; font-weight: 700; white-space: nowrap; background: var(--verde-fondo); color: var(--verde-texto); }
+.plazo.por-vencer, .por-vencer > .plazo { background: var(--amarillo-claro); color: var(--tinta); }
+.plazo.vencido, .vencido > .plazo { background: var(--rojo-fondo); color: var(--rojo-texto); }
+.ficha { position: relative; }
+.ficha-prestado { position: absolute; top: 219px; left: 50%; transform: translateX(-50%); padding: 3px 14px; border-radius: 4px; background: #fff0c4; color: #2a1c08; font-size: 15px; font-weight: 700; line-height: 1.3; }
+.sugerencia { color: var(--tinta-suave); }
+.frecuente { display: inline-block; padding: 2px 10px; border-radius: 6px; background: var(--banda); color: #2a1c08; font-size: 15px; font-weight: 700; }
+.pendiente { flex-wrap: wrap; align-items: center; }
+.alerta .boton-chico { margin-top: 8px; }
+.alerta.exito { align-items: flex-start; padding: 16px 18px; }
+.alerta.exito .aviso-titulo { display: block; }
+
+.recordatorios, .caja-lector { display: flex; flex-direction: column; gap: 14px; padding: 24px; background: var(--papel); border: 1px solid var(--borde); border-radius: 12px; }
+.recordatorios h2, .caja-lector h2, .tarjeta-libros h2 { margin: 0; font-size: 24px; font-weight: 700; }
+.recordatorios p, .caja-lector p, .caja-lector h3, .tarjeta-lector p, .lugar h3 { margin: 0; }
+.recordatorios ul, .caja-lector ul, .lugares, .lista-lectores { list-style: none; margin: 0; padding: 0; }
+.recordatorio { display: grid; grid-template-columns: 170px 1fr auto; align-items: center; gap: 8px 16px; padding: 12px 0; border-top: 1px solid var(--borde-fila); }
+.recordatorio .plazo { justify-self: start; }
+.recordatorio a, .historial a, .lugar a { color: inherit; font-weight: 700; }
+
+.buscador-lectores { flex: none; }
+.buscador-lectores > .campo { padding: 16px 18px; max-width: 460px; }
+.buscador-lectores .paginacion { padding: 16px 18px; }
+.lista-lectores a { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; padding: 12px 18px; border-top: 1px solid var(--borde-fila); color: inherit; text-decoration: none; }
+.lista-lectores a:hover { background: var(--azul-claro); }
+.lista-lectores a:focus-visible { outline-offset: -3px; }
+.lector-nombre { font-size: 18px; font-weight: 700; }
+.lector-datos { grid-column: 1; color: var(--tinta-suave); overflow-wrap: anywhere; }
+.lector-prestamos { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+
+.formulario-lector { flex: none; }
+.formulario-lector form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; align-items: start; }
+.formulario-lector .botones-formulario { grid-column: 1 / -1; justify-content: flex-start; }
+.formulario-lector .botones-formulario .boton-primario { flex: 0 1 200px; }
+
+/* La tarjeta: la identidad en su arco y, al lado, los dos lugares para sus libros */
+.tarjeta-lector { display: flex; flex-wrap: wrap; gap: 28px 40px; padding: 28px; background: var(--papel); border: 1px solid var(--borde); border-radius: 16px; }
+.tarjeta-identidad { flex: 0 1 290px; min-height: 420px; padding: 64px 24px 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; background: #1b4038; color: #fff8e4; border: 3px solid #e2b655; border-radius: 145px 145px 12px 12px; overflow-wrap: anywhere; }
+.tarjeta-identidad .mellon { height: 40px; color: #f1c660; }
+.tarjeta-identidad h1 { margin: 0; font-size: 30px; font-weight: 700; line-height: 1.1; }
+.tarjeta-identidad .leidos strong { font-family: var(--titulos); font-size: 30px; color: #f1c660; }
+.tarjeta-identidad .boton { background: transparent; color: inherit; border-color: #e2b655; }
+.tarjeta-libros { flex: 999 1 420px; display: flex; flex-direction: column; gap: 16px; }
+.lugares { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 0; }
+.lugar .miniatura { display: flex; }
+.nicho-libre { height: 232px; margin: 0 12px; border: 2px dashed var(--borde-punteado); border-bottom: 0; border-radius: 110px 110px 0 0; }
+.lugar-datos, .lugar.libre > p { padding: 32px 12px 0; background: linear-gradient(var(--madera) 0 14px, var(--madera-sombra) 14px 21px, transparent 21px); }
+.lugar-datos { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.lugar.libre > p { color: var(--tinta-suave); }
+.lugar h3 { font-size: 19px; line-height: 1.2; }
+
+.caja-lector .campo { max-width: 460px; }
+.resultados li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--borde-fila); }
+.resultados li > div { display: flex; flex-direction: column; }
+.resultados li div span { color: var(--tinta-suave); }
+.insignias { display: flex; flex-wrap: wrap; gap: 20px 24px; }
+.insignias li { width: 132px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; font-weight: 700; line-height: 1.2; }
+.insignias svg { width: 92px; height: 92px; }
+.sagas li { display: grid; grid-template-columns: minmax(0, 220px) minmax(60px, 320px) auto; align-items: center; gap: 14px; padding: 6px 0; }
+.sagas progress { width: 100%; height: 14px; appearance: none; border: 0; border-radius: 7px; overflow: hidden; background: var(--esqueleto); }
+.sagas progress::-webkit-progress-bar { background: var(--esqueleto); }
+.sagas progress::-webkit-progress-value { background: var(--oro); }
+.sagas progress::-moz-progress-bar { background: var(--oro); }
+.historial li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 10px 0; border-top: 1px solid var(--borde-fila); }
+.historial span { color: var(--tinta-suave); }
+
+@media (max-width: 600px) {
+  .recordatorio { grid-template-columns: 1fr; justify-items: start; }
+  .recordatorios, .caja-lector, .tarjeta-lector { padding: 18px 16px; }
+  .tarjeta-identidad { flex-basis: 100%; min-height: 0; padding-top: 72px; }
+  .nicho-libre, .lugar .miniatura { height: 200px; }
+  .lugar .miniatura-imagen { width: 100px; margin-left: -50px; }
+  .sagas li { grid-template-columns: 1fr auto; }
+  .sagas progress { grid-column: 1 / -1; grid-row: 2; }
+}

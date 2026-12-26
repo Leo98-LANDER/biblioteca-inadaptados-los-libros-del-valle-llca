@@ -1,5 +1,5 @@
 // Biblioteca Inadaptados: el front. JavaScript sin build; habla con la API del mismo servidor.
-// Rutas por hash: #catalogo, #libro-<id>, #iniciar-sesion, #panel.
+// Rutas por hash: #catalogo, #libro-<id>, #iniciar-sesion, #panel, y #lectores y #lector-<id> (lectores.js).
 // El contrato de la API está en docs/contrato-api.md.
 "use strict";
 {
@@ -61,6 +61,7 @@ function guardar_token(token) {
   try { token ? sessionStorage.setItem(CLAVE_TOKEN, token) : sessionStorage.removeItem(CLAVE_TOKEN); } catch { /* sin almacenamiento: la sesión dura lo que la página */ }
   token_en_memoria = token;
   estado.chat = chat_vacio();  // cada sesión empieza con el chat limpio
+  Lectores.olvidar();          // y sin datos de los lectores en memoria
   pintar_chat();
   revisar_vencimiento();
 }
@@ -115,6 +116,12 @@ async function cargar_autores_y_editoriales() {
   if (editoriales.codigo === 200) estado.editoriales = editoriales.datos;
 }
 
+Lectores.conectar({
+  pedir, escapar, html_portada, activar_portadas, contenido,
+  nombre_de_autor: id => nombre_de(estado.autores, id),
+  asegurar_autores: async () => { if (!estado.autores.length) await cargar_autores_y_editoriales(); },
+  avisar: Rivendell.avisar, html_mellon: () => Rivendell.html_mellon("mellon"),
+});
 Rivendell.conectar({ pedir, escapar, html_portada, activar_portadas, nombre_de_autor: id => nombre_de(estado.autores, id) });
 
 // ---------- navegación ----------
@@ -125,6 +132,8 @@ function pantalla_actual() {
   if (libro) return { nombre: "detalle", libro_id: Number(libro[1]) };
   if (hash === "#iniciar-sesion") return { nombre: "login" };
   if (hash === "#panel") return hay_sesion() ? { nombre: "panel" } : { nombre: "login" };
+  const lector = /^#lector-(\d+)$/.exec(hash);
+  if (hash === "#lectores" || lector) return hay_sesion() ? { nombre: "lectores", lector_id: lector && Number(lector[1]) } : { nombre: "login" };
   return { nombre: "catalogo" };
 }
 
@@ -138,8 +147,9 @@ function pintar_cabecera(pantalla) {
   if (en_catalogo) document.getElementById("nav-catalogo").setAttribute("aria-current", "page");
   const nav_panel = document.getElementById("nav-panel");
   nav_panel.hidden = !hay_sesion();
-  nav_panel.toggleAttribute("aria-current", pantalla === "panel");
-  if (pantalla === "panel") nav_panel.setAttribute("aria-current", "page");
+  const en_concilio = pantalla === "panel" || pantalla === "lectores";
+  nav_panel.toggleAttribute("aria-current", en_concilio);
+  if (en_concilio) nav_panel.setAttribute("aria-current", "page");
   document.getElementById("cerrar-sesion").hidden = !hay_sesion();
   document.getElementById("nav-iniciar-sesion").hidden = hay_sesion();
 }
@@ -147,16 +157,17 @@ function pintar_cabecera(pantalla) {
 let pantalla_pintada = "";
 function navegar() {
   const pantalla = pantalla_actual();
-  if (location.hash === "#panel" && pantalla.nombre === "login" && location.hash !== "#iniciar-sesion") {
+  if (pantalla.nombre === "login" && location.hash !== "#iniciar-sesion") {
     history.replaceState(null, "", "#iniciar-sesion");
   }
   pintar_cabecera(pantalla.nombre);
   Rivendell.mostrar_valle(pantalla.nombre === "catalogo");
-  contenido.className = "contenido" + ({ login: " angosto", detalle: " detalle", panel: " panel" }[pantalla.nombre] || "");
+  contenido.className = "contenido" + ({ login: " angosto", detalle: " detalle", panel: " panel", lectores: " panel" }[pantalla.nombre] || "");
   if (pantalla.nombre === "catalogo") cargar_catalogo();
   if (pantalla.nombre === "detalle") cargar_detalle(pantalla.libro_id);
   if (pantalla.nombre === "login") pintar_login();
   if (pantalla.nombre === "panel") cargar_panel();
+  if (pantalla.nombre === "lectores") Lectores.mostrar(pantalla.lector_id); else Lectores.salir();
   if (pantalla_pintada && pantalla_pintada !== location.hash) { window.scrollTo(0, 0); contenido.focus({ preventScroll: true }); }
   pantalla_pintada = location.hash;
 }
@@ -259,9 +270,9 @@ function pintar_catalogo() {
       <button class="boton boton-primario" type="button" data-accion="anterior">Ir a la página anterior</button></section>`;
   } else {
     cuerpo = `<ul class="lista-libros" aria-label="Libros">${c.libros.map(l => `<li>
-      <a class="ficha" data-categoria="${escapar(l.categoria || "")}" href="#libro-${escapar(l.id)}" aria-label="Ver detalle de ${escapar(l.nombre)}">
+      <a class="ficha" data-categoria="${escapar(l.categoria || "")}" href="#libro-${escapar(l.id)}" aria-label="Ver detalle de ${escapar(l.nombre)}${l.disponible === false ? ", prestado" : ""}">
         <span class="miniatura" aria-hidden="true"><span class="miniatura-inicial">${escapar(l.nombre.charAt(0))}</span>${html_portada(l, "miniatura-imagen")}</span>
-        <span class="ficha-nombre">${escapar(l.nombre)}</span>
+        ${l.disponible === false ? '<span class="ficha-prestado">Prestado</span>' : ""}<span class="ficha-nombre">${escapar(l.nombre)}</span>
         <span class="ficha-dato autor"><span class="ficha-etiqueta">AUTOR</span><span class="ficha-valor">${escapar(nombre_de(estado.autores, l.autor_id))}</span></span>
         <span class="ficha-dato editorial"><span class="ficha-etiqueta">EDITORIAL</span><span class="ficha-valor">${escapar(nombre_de(estado.editoriales, l.editorial_id))}</span></span>
         ${l.categoria ? `<span class="ficha-dato categoria"><span class="ficha-etiqueta">CATEGORÍA</span><span class="ficha-valor">${escapar(l.categoria)}${l.nivel_lectura ? ` · ${escapar(l.nivel_lectura)}` : ""}</span></span>` : ""}
@@ -374,11 +385,14 @@ function pintar_detalle() {
           <div><dt>Editorial</dt><dd>${escapar(nombre_de(estado.editoriales, libro.editorial_id))}</dd></div>
           ${libro.categoria ? `<div><dt>Categoría</dt><dd>${escapar(libro.categoria)}</dd></div>` : ""}
           ${libro.nivel_lectura ? `<div><dt>Nivel</dt><dd>${escapar(libro.nivel_lectura)}</dd></div>` : ""}
+          ${libro.saga ? `<div><dt>Saga</dt><dd>${escapar(libro.saga)}, libro ${escapar(libro.numero_en_saga)}</dd></div>` : ""}
+          <div><dt>Estado</dt><dd><span class="plazo ${libro.disponible ? "a-tiempo" : "vencido"}">${libro.disponible ? "Disponible" : "Prestado"}</span></dd></div>
           ${libro.isbn ? `<div><dt>ISBN</dt><dd class="mono">${escapar(libro.isbn)}</dd></div>` : ""}
         </dl>
         <div class="acciones">
           <a class="boton boton-secundario" href="#catalogo">Volver al catálogo</a>
-          ${hay_sesion() ? '<button class="boton boton-primario" type="button" data-accion="editar-desde-detalle">Editar en el panel</button>' : ""}
+          ${hay_sesion() ? `${libro.disponible ? '<button class="boton boton-primario" type="button" data-accion="prestar-desde-detalle">Prestar este libro</button>' : ""}
+          <button class="boton boton-secundario" type="button" data-accion="editar-desde-detalle">Editar en el panel</button>` : ""}
         </div>
       </div></article>`;
   }
@@ -519,6 +533,7 @@ function pintar_panel() {
   }[p.aviso_formulario];
 
   contenido.innerHTML = `
+    ${Lectores.html_pestanas("libros")}
     <div class="panel-cabeza">
       <div class="encabezado"><p class="sobretitulo">El Concilio, panel de la bibliotecaria</p><h1 class="titulo">Libros</h1></div>
       <button class="boton boton-primario" type="button" data-accion="nuevo">
@@ -681,7 +696,7 @@ async function confirmar_baja() {
     p.aviso = `Se dio de baja «${libro.nombre}».`;
     if (p.formulario.id === libro.id) { p.formulario = { ...FORMULARIO_VACIO }; p.errores = {}; p.aviso_formulario = ""; }
   } else if (r.codigo === 409) {
-    p.alerta = { titulo: `No se puede dar de baja «${libro.nombre}»`, texto: "Este libro tiene préstamos registrados, así que tiene que seguir en el catálogo. Cuando ya no tenga préstamos, podrás darlo de baja." };
+    p.alerta = { titulo: `No se puede dar de baja «${libro.nombre}»`, texto: "Este libro tiene préstamos registrados, así que tiene que seguir en el catálogo para no perder el historial de los lectores, aunque ya lo hayan devuelto." };
   } else if (r.codigo === 404) {
     p.alerta = { titulo: `«${libro.nombre}» ya no estaba en el catálogo`, texto: "Alguien lo dio de baja antes. Actualizamos la lista." };
   } else {
@@ -883,6 +898,7 @@ document.addEventListener("click", evento => {
     contenido.scrollIntoView();
     contenido.focus({ preventScroll: true });
   }
+  if (accion === "prestar-desde-detalle" && estado.detalle.libro) Lectores.elegir_lector_para(estado.detalle.libro);
   if (accion === "editar-desde-detalle" && estado.detalle.libro) {
     const l = estado.detalle.libro;
     p.formulario = { id: l.id, nombre: l.nombre, autor_id: String(l.autor_id), editorial_id: String(l.editorial_id) };
