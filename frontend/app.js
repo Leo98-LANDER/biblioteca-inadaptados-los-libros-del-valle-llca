@@ -61,9 +61,31 @@ function guardar_token(token) {
   token_en_memoria = token;
   estado.chat = chat_vacio();  // cada sesión empieza con el chat limpio
   pintar_chat();
+  revisar_vencimiento();
 }
 let token_en_memoria = obtener_token();
 const hay_sesion = () => !!token_en_memoria;
+
+// El token dice cuándo vence (el campo exp, en segundos). Con eso la página avisa que la sesión venció al cargar,
+// al volver a la pestaña o en el momento en que vence, sin esperar a que la API responda 401 a la primera acción.
+// La firma no se revisa aquí: eso lo hace la API.
+function vencimiento_del_token(token) {
+  try {
+    const exp = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).exp;
+    return typeof exp === "number" ? exp * 1000 : null;
+  } catch { return null; }  // un token que no se puede leer lo rechazará la API
+}
+let temporizador_de_vencimiento = null;
+function revisar_vencimiento() {
+  clearTimeout(temporizador_de_vencimiento);
+  if (!hay_sesion()) return;
+  const vence = vencimiento_del_token(token_en_memoria);
+  if (vence === null) return;
+  const faltan = vence - Date.now();
+  if (faltan <= 0) { sesion_vencida(); return; }
+  // Un segundo de margen, y como mucho lo que acepta setTimeout (unos 24 días).
+  temporizador_de_vencimiento = setTimeout(revisar_vencimiento, Math.min(faltan + 1000, 2 ** 31 - 1));
+}
 
 // Una petición a la API. Devuelve { codigo, datos, encabezados }; lanza ErrorDeRed si no hubo respuesta.
 class ErrorDeRed extends Error {}
@@ -694,10 +716,12 @@ const MAXIMO_MENSAJE_CHAT = 500;
 const caja_chat = document.getElementById("chat");
 const icono_chat = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l2-3.2A8 8 0 1 1 21 12z"/></svg>';
 
-// Gemini a veces responde con Markdown. Primero se escapa todo y luego solo se traducen negritas y viñetas.
+// Gemini a veces responde con Markdown. Primero se escapa todo y luego solo se traducen negritas, viñetas y
+// cursivas, en ese orden: así el * de una viñeta no se toma por el inicio de una cursiva.
 const html_mensaje = texto => escapar(texto.trim())
   .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
-  .replace(/^\s*[*-]\s+/gm, "• ");
+  .replace(/^\s*[*-]\s+/gm, "• ")
+  .replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
 
 // Se muestra solo con sesión: la API la exige, igual que al recomendador.
 function pintar_chat() {
@@ -864,6 +888,9 @@ document.addEventListener("keydown", evento => {
 
 document.getElementById("cerrar-sesion").addEventListener("click", cerrar_sesion);
 window.addEventListener("hashchange", navegar);
+// Con la pestaña en segundo plano el navegador puede atrasar el temporizador: al volver se revisa otra vez.
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") revisar_vencimiento(); });
 pintar_chat();
+revisar_vencimiento();  // si ya venció, lleva a iniciar sesión con el aviso
 navegar();
 }

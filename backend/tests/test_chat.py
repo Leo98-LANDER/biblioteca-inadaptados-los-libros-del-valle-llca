@@ -148,6 +148,18 @@ def test_manda_a_gemini_la_conversacion_las_reglas_y_el_catalogo(enviar, gemini)
     assert [(c.role, c.parts[0].text) for c in enviado["contents"]] == [("user", "¿tienes Pedro Páramo?")]
 
 
+def test_las_reglas_aclaran_lo_que_no_dice_el_catalogo_y_no_ofrecen_prestar(enviar, gemini):
+    enviado = gemini("ok")
+
+    enviar("¿cuántas páginas tiene Pedro Páramo? ¿me lo apartas?")
+
+    instrucciones = enviado["config"].system_instruction
+    assert "no dice cuántas páginas tiene un libro ni de qué trata" in instrucciones
+    assert "di que es conocimiento general" in instrucciones
+    assert "Nunca ofrezcas anotar, apartar, prestar ni renovar un libro" in instrucciones
+    assert "registra la bibliotecaria" in instrucciones
+
+
 def test_si_gemini_bloquea_la_respuesta_contesta_algo_util(enviar, gemini):
     gemini(None)
 
