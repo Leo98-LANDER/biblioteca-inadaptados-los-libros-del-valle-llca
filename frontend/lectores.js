@@ -196,10 +196,12 @@ async function cargar_ficha(id, { en_silencio = false } = {}) {
   pintar_ficha();
 }
 
-function html_lugar(p) {
+function html_lugar(p, lugar, lugares) {
   if (!p) return '<li class="lugar libre"><div class="nicho-libre"></div><p>Lugar libre</p></li>';
   const libro = estado.ficha.libros[p.libro_id] || { nombre: p.libro_nombre, isbn: null, categoria: "" };
-  const s = p.siguiente_de_la_saga;
+  // Con dos libros de la misma saga, el siguiente es el mismo: se dice una sola vez, en el último.
+  const repetido = lugares.slice(lugar + 1).some(otro => otro && otro.siguiente_de_la_saga?.id === p.siguiente_de_la_saga?.id);
+  const s = repetido ? null : p.siguiente_de_la_saga;
   return `<li class="lugar"><span class="miniatura" data-categoria="${e(libro.categoria || "")}" aria-hidden="true"><span class="miniatura-inicial">${e(p.libro_nombre.charAt(0))}</span>${app.html_portada(libro, "miniatura-imagen")}</span>
     <div class="lugar-datos"><h3><a href="#libro-${e(p.libro_id)}">${e(p.libro_nombre)}</a></h3>
       <p><span class="plazo ${clase_plazo(p)}">${plazo(p)}</span></p><p>Se entrega el ${fecha(p.fecha_entrega)}.</p>
@@ -405,7 +407,16 @@ function conectar(funciones) {
     const { id, value } = evento.target;
     if (id === "buscar-lector") { estado.lista.nombre = value; clearTimeout(temporizador); temporizador = setTimeout(buscar_lectores, ESPERA_DE_BUSQUEDA); }
     if (id === "buscar-libro") { estado.ficha.titulo = value; clearTimeout(temporizador); temporizador = setTimeout(buscar_libros, ESPERA_DE_BUSQUEDA); }
-    if (estado.formulario && /^l-(nombre|edad|direccion|grado)$/.test(id)) estado.formulario[id.slice(2)] = value;
+    if (estado.formulario && /^l-(nombre|edad|direccion|grado)$/.test(id)) {
+      const campo = id.slice(2);
+      estado.formulario[campo] = value;
+      // Al corregir un campo se quita su aviso, sin repintar el formulario.
+      if (estado.formulario.errores[campo]) {
+        delete estado.formulario.errores[campo];
+        evento.target.setAttribute("aria-invalid", "false");
+        por_id(`el-${campo}`)?.remove();
+      }
+    }
   });
   app.contenido.addEventListener("submit", evento => {
     const acciones = { "form-lector": guardar_lector, "form-buscar-lector": buscar_lectores, "form-buscar-libro": buscar_libros };

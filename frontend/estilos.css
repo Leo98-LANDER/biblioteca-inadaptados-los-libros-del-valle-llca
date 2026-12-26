@@ -466,12 +466,12 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 /* La tarjeta: la identidad en su arco y, al lado, los dos lugares para sus libros */
 .tarjeta-lector { display: flex; flex-wrap: wrap; gap: 28px 40px; padding: 28px; background: var(--papel); border: 1px solid var(--borde); border-radius: 16px; }
-.tarjeta-identidad { flex: 0 1 290px; min-height: 420px; padding: 64px 24px 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; background: #1b4038; color: #fff8e4; border: 3px solid #e2b655; border-radius: 145px 145px 12px 12px; overflow-wrap: anywhere; }
+.tarjeta-identidad { flex: 0 0 min(290px, 100%); min-height: 420px; padding: 64px 24px 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; background: #1b4038; color: #fff8e4; border: 3px solid #e2b655; border-radius: 145px 145px 12px 12px; overflow-wrap: anywhere; }
 .tarjeta-identidad .mellon { height: 40px; color: #f1c660; }
 .tarjeta-identidad h1 { margin: 0; font-size: 30px; font-weight: 700; line-height: 1.1; }
 .tarjeta-identidad .leidos strong { font-family: var(--titulos); font-size: 30px; color: #f1c660; }
 .tarjeta-identidad .boton { background: transparent; color: inherit; border-color: #e2b655; }
-.tarjeta-libros { flex: 999 1 420px; display: flex; flex-direction: column; gap: 16px; }
+.tarjeta-libros { flex: 999 1 340px; display: flex; flex-direction: column; gap: 16px; }
 .lugares { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 0; }
 .lugar .miniatura { display: flex; }
 .nicho-libre { height: 232px; margin: 0 12px; border: 2px dashed var(--borde-punteado); border-bottom: 0; border-radius: 110px 110px 0 0; }
