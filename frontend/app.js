@@ -112,8 +112,10 @@ async function pedir(metodo, ruta, { json, formulario, con_token } = {}) {
 
 async function cargar_autores_y_editoriales() {
   const [autores, editoriales] = await Promise.all([pedir("GET", "/autores"), pedir("GET", "/editoriales")]);
-  if (autores.codigo === 200) estado.autores = autores.datos;
-  if (editoriales.codigo === 200) estado.editoriales = editoriales.datos;
+  // La API los da por id; en las listas se buscan por nombre, así que aquí se ordenan alfabéticamente.
+  const por_nombre = (a, b) => a.nombre.localeCompare(b.nombre, "es");
+  if (autores.codigo === 200) estado.autores = autores.datos.sort(por_nombre);
+  if (editoriales.codigo === 200) estado.editoriales = editoriales.datos.sort(por_nombre);
 }
 
 Lectores.conectar({
@@ -375,6 +377,7 @@ function pintar_detalle() {
       <a class="boton boton-primario" href="#catalogo">Volver al catálogo</a></section>`;
   } else {
     const autor = nombre_de(estado.autores, libro.autor_id);
+    const lectura = Lecturas.buscar(libro.nombre, autor);
     cuerpo = `<article class="libro">
       <div class="portada" aria-hidden="true"><span class="portada-raya"></span><span class="portada-nombre">${escapar(libro.nombre)}</span><span class="portada-autor">${escapar(autor)}</span>${html_portada(libro, "portada-imagen")}</div>
       <div class="libro-datos">
@@ -391,9 +394,11 @@ function pintar_detalle() {
         </dl>
         <div class="acciones">
           <a class="boton boton-secundario" href="#catalogo">Volver al catálogo</a>
+          ${lectura ? `<a class="boton boton-leer" href="${escapar(lectura.url)}" target="_blank" rel="noopener noreferrer" aria-describedby="nota-lectura">Leer gratis<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg></a>` : ""}
           ${hay_sesion() ? `${libro.disponible ? '<button class="boton boton-primario" type="button" data-accion="prestar-desde-detalle">Prestar este libro</button>' : ""}
           <button class="boton boton-secundario" type="button" data-accion="editar-desde-detalle">Editar en el panel</button>` : ""}
         </div>
+        ${lectura ? `<p class="nota-lectura" id="nota-lectura">Obra clásica de libre lectura. Se abre en ${escapar(lectura.sitio)}, en otra pestaña${lectura.nota ? `. ${escapar(lectura.nota)}` : "."}</p>` : ""}
       </div></article>`;
   }
   contenido.innerHTML = `<nav class="migas" aria-label="Ruta"><a href="#catalogo">Catálogo</a><span class="separador" aria-hidden="true">/</span><span class="actual">${escapar(miga)}</span></nav>${cuerpo}`;

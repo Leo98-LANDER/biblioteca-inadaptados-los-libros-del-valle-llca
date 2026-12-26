@@ -42,7 +42,7 @@ button, input, select { font-family: inherit; }
 .marca-icono { color: var(--oro); display: flex; align-items: center; justify-content: center; flex: none; }
 .marca-texto { display: flex; flex-direction: column; line-height: 1.1; }
 .marca-sobre { font-size: 15px; color: var(--cian); }
-.marca-nombre { font-family: var(--titulos); font-size: 27px; font-weight: 700; }
+.marca-elfica { display: block; height: 34px; width: auto; max-width: 100%; margin-bottom: 3px; color: var(--tinta); }
 .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .nav-enlace { min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; color: inherit; text-decoration: none; border-bottom: 3px solid transparent; font-size: 17px; font-weight: 600; }
 .nav-enlace[aria-current="page"] { border-bottom-color: var(--amarillo); }
@@ -504,3 +504,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .sagas li { grid-template-columns: 1fr auto; }
   .sagas progress { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* Leer gratis en un sitio externo */
+.boton-leer { background: transparent; color: inherit; border: 2px solid var(--oro); }
+.nota-lectura { margin: 0; font-size: 15px; line-height: 1.5; color: var(--tinta-suave); }
