@@ -704,7 +704,7 @@ function html_recomendador() {
   } else if (r.resultados) {
     resultado = `<ol class="recomendaciones" aria-label="Recomendaciones">${r.resultados.map(x => `<li>
       <a class="recomendacion-nombre" href="#libro-${escapar(x.libro_id)}">${escapar(x.nombre)}</a>
-      <p class="recomendacion-motivo">${escapar(x.motivo)}</p></li>`).join("")}</ol>`;
+      <p class="recomendacion-motivo">${html_mensaje(x.motivo ?? "")}</p></li>`).join("")}</ol>`;
   }
   return `
     <div><h2 id="titulo-recomendador">Recomendar a un lector</h2>
@@ -760,8 +760,9 @@ const MAXIMO_MENSAJE_CHAT = 500;
 const caja_chat = document.getElementById("chat");
 const icono_chat = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l2-3.2A8 8 0 1 1 21 12z"/></svg>';
 
-// Gemini a veces responde con Markdown. Primero se escapa todo y luego solo se traducen negritas, viñetas y
-// cursivas, en ese orden: así el * de una viñeta no se toma por el inicio de una cursiva.
+// Gemini a veces responde con Markdown, en el chat y en los motivos del recomendador. Primero se escapa todo y
+// luego solo se traducen negritas, viñetas y cursivas, en ese orden: así el * de una viñeta no se toma por el inicio
+// de una cursiva.
 const html_mensaje = texto => escapar(texto.trim())
   .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
   .replace(/^\s*[*-]\s+/gm, "• ")
