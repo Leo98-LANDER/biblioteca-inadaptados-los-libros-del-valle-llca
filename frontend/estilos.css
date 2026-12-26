@@ -368,3 +368,33 @@ h1, h2, .libro-titulo, .portada-nombre { font-family: var(--titulos); }
   .temblor { animation: none; }
   .hoja, .miniatura, .miniatura-imagen { transition: none; }
 }
+
+/* Celular */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (max-width: 600px) {
+  /* El menú cabe en un renglón: el botón de modo muestra solo su ícono (conserva su nombre accesible). */
+  .cabecera-interior { gap: 4px; padding-top: 8px; padding-bottom: 8px; }
+  .nav { flex-wrap: nowrap; width: 100%; justify-content: space-between; gap: 4px; }
+  .nav-enlace { padding: 0 6px; font-size: 16px; white-space: nowrap; }
+  .boton-tema { width: 44px; flex: none; justify-content: center; gap: 0; padding: 0; font-size: 0; }
+  .boton-cerrar-sesion, .boton-iniciar-sesion { margin-left: 0; padding: 0 10px; white-space: nowrap; }
+  /* La página arriba y los dos botones abajo, uno junto al otro. */
+  .paginacion { justify-content: center; }
+  .paginacion-actual { order: -1; }
+  .paginacion::before { content: ""; order: -1; flex: 0 0 100%; height: 0; margin-bottom: -12px; }
+  .paginacion::after { content: ""; order: -1; flex: 0 0 100%; height: 0; margin-bottom: -12px; }
+  .paginacion .boton { flex: 1 1 0; padding: 0 8px; }
+  /* Elrond queda como un botón redondo, para no tapar el texto. */
+  .chat-abrir { width: 56px; height: 56px; padding: 0; gap: 0; border-radius: 50%; font-size: 0; }
+  .chat-abrir svg { width: 26px; height: 26px; }
+  /* La portada: las torres arriba y el título debajo, para que las dos cosas se vean. */
+  .valle-cielo { min-height: 0; flex-direction: column; align-items: stretch; }
+  .valle-escena { position: static; flex: none; width: 668px; height: 250px; margin-left: calc(100% - 668px); }
+  .valle-texto { margin-top: -26px; padding: 18px 16px 92px; background: var(--p1); }
+  .luna { top: 22px; left: 20px; right: auto; width: 52px; height: 52px; }
+  .letras-de-luna { top: 88px; left: 16px; right: auto; }
+}
+@media (max-width: 350px) {
+  .nav-enlace { padding: 0 3px; font-size: 15px; }
+  .boton-cerrar-sesion, .boton-iniciar-sesion { padding: 0 6px; font-size: 14px; }
+}
