@@ -33,16 +33,6 @@ ANFITRION = "127.0.0.1"
 PUERTO = 8000
 VERSION_MINIMA = (3, 14)
 
-TRADUCCIONES_DE_ERRORES = {
-    "missing": "falta",
-    "too_short": "es muy corta: necesita al menos {min_length} caracteres",
-    "string_too_short": "es muy corta: necesita al menos {min_length} caracteres",
-    "extra_forbidden": "no es una variable conocida (¿una errata?)",
-    "int_parsing": "tiene que ser un número entero",
-    "greater_than_equal": "tiene que ser al menos {ge}",
-}
-
-
 # --- Paso 1: el entorno virtual ----------------------------------------------------------------
 
 def python_del_entorno() -> Path:
@@ -107,18 +97,12 @@ def preparar_env() -> bool:
 
 
 def cargar_configuracion():
-    from pydantic import ValidationError
-
-    from app.config import obtener_configuracion
+    from app.config import ErrorDeConfiguracion, obtener_configuracion
 
     try:
         return obtener_configuracion()
-    except ValidationError as error:
-        print("Hay problemas en backend/.env:")
-        for problema in error.errors():
-            variable = str(problema["loc"][0]).upper()
-            plantilla = TRADUCCIONES_DE_ERRORES.get(problema["type"], problema["msg"])
-            print(f"  - {variable}: {plantilla.format(**problema.get('ctx', {}))}")
+    except ErrorDeConfiguracion as error:
+        print(error)  # dice qué variable falla y por qué, sin mostrar valores
         sys.exit(1)
 
 

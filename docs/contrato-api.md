@@ -7,8 +7,8 @@ Base: `http://127.0.0.1:8000`. Todo es JSON en UTF-8, salvo el cuerpo de `/login
 
 - **400, 401, 404, 409**: `{"detail": "<mensaje en español>"}`.
 - **401 en rutas 🔒**: se revisa **antes** que el cuerpo. Sin token responde `{"detail": "Falta el token: inicia sesión en /login"}`
-  con el encabezado `WWW-Authenticate: Bearer`. Si el token es inválido, vencido o de un correo que ya no existe, responde
-  `{"detail": "Token inválido o vencido"}`.
+  con el encabezado `WWW-Authenticate: Bearer`. Si el token está vencido, alterado, firmado con otra clave, no trae `sub`
+  (o su `sub` no es texto) o es de un correo que ya no existe, responde `{"detail": "Token inválido o vencido"}`. Nunca 500.
 - **422** (validación de FastAPI/Pydantic; el `msg` viene **en inglés**):
   `{"detail": [{"type": "...", "loc": ["body"|"query"|"path", "<campo>"], "msg": "...", "input": ..., "ctx": {...}}]}`.
   `ctx` solo aparece en algunos tipos. Hay un objeto por cada campo con error.

@@ -103,6 +103,9 @@ Navegador ──► FastAPI (api.py) ──► SQLAlchemy ──► PostgreSQL
 
 - **Contraseñas**: se guardan con **bcrypt**, como un hash; nunca el texto original.
 - **Login**: `POST /login` devuelve un **JWT** firmado con `CLAVE_SECRETA`, que vence a los 30 minutos.
+- **La clave del JWT** no tiene valor por omisión: si falta, es corta o es una clave de ejemplo (como la del material de
+  la clase), el servidor no arranca y explica en español qué falta y cómo generar una, sin mostrar valores.
+- **Un token que no sirve** (vencido, alterado, firmado con otra clave o sin `sub`) responde 401, nunca 500.
 - **El "gafete"**: la dependencia `bibliotecario_actual` revisa el token. Lo exigen las rutas que
   **escriben** (POST, PUT y DELETE) y `/recomendaciones`. Las que **leen** están abiertas.
 

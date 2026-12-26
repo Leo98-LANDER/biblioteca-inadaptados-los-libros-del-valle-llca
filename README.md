@@ -88,7 +88,7 @@ ni dependen de que hayas corrido `iniciar.py`. Se pueden correr con la API encen
 |---|---|---|
 | `URL_BASE_DE_DATOS` | Base de desarrollo, la que usa la API | `postgresql+psycopg2://postgres:tu_contrasena@localhost:5432/biblioteca` |
 | `URL_BASE_DE_PRUEBAS` | Base de las pruebas; tiene que ser distinta de la anterior | `postgresql+psycopg2://postgres:tu_contrasena@localhost:5432/biblioteca_pruebas` |
-| `CLAVE_SECRETA` | Firma de los tokens JWT. Mínimo 32 caracteres aleatorios; `iniciar.py` genera una | `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
+| `CLAVE_SECRETA` | Firma de los tokens JWT. Mínimo 32 caracteres aleatorios; `iniciar.py` genera una. El servidor no arranca sin ella ni con una clave de ejemplo | `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
 | `MINUTOS_VIGENCIA` | Minutos que dura un token | `30` |
 | `CORREO_BIBLIOTECARIA` | Correo de la bibliotecaria que se siembra y con el que se inicia sesión | `ximena@inadaptados.mx` |
 | `CONTRASENA_BIBLIOTECARIA` | Su contraseña; en la base se guarda hasheada con bcrypt | `una-contrasena-larga` |

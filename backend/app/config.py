@@ -6,12 +6,44 @@ sobre el archivo (así es como las pruebas cambian la base a la que se conectan)
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Ruta absoluta: .env se encuentra igual sin importar desde qué carpeta se corra el proyecto.
 RUTA_ENV = Path(__file__).resolve().parent.parent / ".env"
 MODELO_GEMINI_POR_OMISION = "gemini-3.5-flash-lite"
+# Claves que circulan en el material de la clase y en .env.example: cualquiera las conoce, así que con
+# ellas cualquiera podría firmar un token. Se rechazan aunque sean largas.
+CLAVES_DE_EJEMPLO = ("cambia-esta-clave-antes-de-usarla-en-serio", "cambia-esta-clave")
+COMO_GENERAR_LA_CLAVE = 'python -c "import secrets; print(secrets.token_urlsafe(48))"'
+
+# Lo que se le dice a quien arranca el servidor cuando una variable de backend/.env no sirve.
+TRADUCCIONES_DE_ERRORES = {
+    "missing": "falta",
+    "too_short": "es muy corta: necesita al menos {min_length} caracteres",
+    "string_too_short": "es muy corta: necesita al menos {min_length} caracteres",
+    "extra_forbidden": "no es una variable conocida (¿una errata?)",
+    "int_parsing": "tiene que ser un número entero",
+    "greater_than_equal": "tiene que ser al menos {ge}",
+}
+
+
+class ErrorDeConfiguracion(Exception):
+    """backend/.env tiene algún problema. El mensaje dice cuál, en español, sin mostrar ningún valor."""
+
+    def __init__(self, error: ValidationError):
+        lineas = ["Hay problemas en backend/.env:"]
+        for problema in error.errors():
+            variable = str(problema["loc"][0]).upper() if problema["loc"] else "?"
+            if problema["type"] == "value_error":
+                texto = str(problema["ctx"]["error"])
+            else:
+                plantilla = TRADUCCIONES_DE_ERRORES.get(problema["type"], problema["msg"])
+                texto = plantilla.format(**problema.get("ctx", {}))
+            lineas.append(f"  - {variable}: {texto}")
+            if variable == "CLAVE_SECRETA":
+                lineas.append(f"    Genera una propia con:  {COMO_GENERAR_LA_CLAVE}")
+        super().__init__("\n".join(lineas))
 
 
 class Configuracion(BaseSettings):
@@ -29,6 +61,13 @@ class Configuracion(BaseSettings):
     gemini_api_key: SecretStr | None = None
     modelo_gemini: str = MODELO_GEMINI_POR_OMISION
 
+    @field_validator("clave_secreta")
+    @classmethod
+    def no_es_una_clave_de_ejemplo(cls, valor: SecretStr) -> SecretStr:
+        if valor.get_secret_value().strip().lower() in CLAVES_DE_EJEMPLO:
+            raise ValueError("es una clave de ejemplo que cualquiera conoce: pon una aleatoria")
+        return valor
+
     @field_validator("modelo_gemini")
     @classmethod
     def modelo_vacio_usa_el_de_omision(cls, valor: str) -> str:
@@ -36,7 +75,18 @@ class Configuracion(BaseSettings):
         return valor.strip() or MODELO_GEMINI_POR_OMISION
 
 
+def leer_configuracion(**valores) -> Configuracion:
+    """Lee y valida la configuración. Si algo falla, lanza ErrorDeConfiguracion con un mensaje claro.
+
+    `from None` oculta el error original de Pydantic: ese repite los valores (incluida la clave).
+    """
+    try:
+        return Configuracion(**valores)
+    except ValidationError as error:
+        raise ErrorDeConfiguracion(error) from None
+
+
 @lru_cache
 def obtener_configuracion() -> Configuracion:
     """La configuración se lee una sola vez, la primera vez que alguien la pide."""
-    return Configuracion()
+    return leer_configuracion()

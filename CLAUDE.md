@@ -35,7 +35,10 @@ pytest tests/test_api.py::test_crear_libro_sin_token_responde_401   # una sola p
 absoluta, no depende del directorio actual). Las variables del sistema tienen prioridad sobre `.env`.
 Una variable desconocida en `.env` es un error (para detectar erratas). Se obtiene con
 `obtener_configuracion()`, que la lee una sola vez y la guarda (`lru_cache`). Los secretos son `SecretStr`: hay que
-usar `.get_secret_value()`. Ningún otro módulo lee `.env` ni `os.environ`.
+usar `.get_secret_value()`. Ningún otro módulo lee `.env` ni `os.environ`. `CLAVE_SECRETA` no tiene valor por omisión,
+necesita 32 caracteres o más y no puede ser una de `CLAVES_DE_EJEMPLO`. Si algo de `.env` no sirve,
+`leer_configuracion()` lanza `ErrorDeConfiguracion`: un mensaje en español que dice qué variable falla y cómo generar
+la clave, sin mostrar ningún valor (oculta el error de Pydantic, que sí los repite). `iniciar.py` lo imprime y sale.
 
 **Pruebas**: `tests/conftest.py` pone `URL_BASE_DE_DATOS = URL_BASE_DE_PRUEBAS` en el entorno *antes*
 de importar cualquier módulo de `app` que llame a `obtener_configuracion()` (por eso los imports van
@@ -84,7 +87,8 @@ pone `alembic.ini` (`prepend_sys_path = %(here)s`) y lo pone uvicorn cuando se c
 - **`app/seguridad.py`**: hashea contraseñas con bcrypt y genera y valida el JWT (python-jose, HS256;
   clave y minutos de vigencia salen de la configuración).
   La dependencia `bibliotecario_actual` (el "gafete") saca el bibliotecario del token y responde 401
-  en español si falta o no sirve.
+  en español si falta o no sirve: vencido, alterado, de otra clave, sin `sub` o con un `sub` que no es texto (nunca 500;
+  lo prueba `tests/test_seguridad.py`).
 - **`app/api.py`**: la app de FastAPI con el CRUD de `/libros` y `/login` (OAuth2 password flow: el
   `username` del formulario es el `correo` del bibliotecario). Las rutas que escriben (POST, PUT y
   DELETE) llevan `dependencies=gafete`; las que leen están abiertas. `GET /libros` filtra por
