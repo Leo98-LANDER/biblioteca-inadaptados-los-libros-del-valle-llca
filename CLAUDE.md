@@ -102,8 +102,12 @@ pone `alembic.ini` (`prepend_sys_path = %(here)s`) y lo pone uvicorn cuando se c
   El contrato completo (cuerpos, respuestas y mensajes de error exactos) está en `docs/contrato-api.md`:
   si cambias una ruta, un esquema o un mensaje, actualízalo.
 - **`app/ia.py`**: `recomendar(gusto, libros)` llama a Gemini con el SDK `google-genai`
-  (`models.generate_content`, `response_schema=RespuestaIA`, límite de 20 s y sin reintentos). Todo error
-  de la librería sale como `ErrorDelProveedorIA` (sin key → 503, tiempo agotado → 504, lo demás → 502).
+  (`models.generate_content`, `response_schema=RespuestaIA`). El límite es de 20 s **en total**: una falla pasajera
+  (`CODIGOS_PASAJEROS` 429/500/503 que no sea la cuota "PerDay", o una respuesta mal formada) se reintenta una sola vez
+  tras `SEGUNDOS_DE_PAUSA`, con el tiempo que quede; el SDK no reintenta por su cuenta (`attempts=1`). Todo error
+  de la librería sale como `ErrorDelProveedorIA` (sin key → 503, tiempo agotado → 504, lo demás → 502), y cada falla
+  se anota con `logging` sin la clave. `tests/test_ia.py` prueba el reintento con un Gemini y un reloj falsos;
+  `conftest.py` cambia `ia._pausar` para que ninguna prueba espere de verdad.
   `POST /recomendaciones` lo recibe con la dependencia `obtener_recomendador` y descarta los `libro_id`
   que no existan. **Ninguna prueba llama a Gemini**: `conftest.py` bloquea `genai.Client` en todas, y las
   pruebas cambian el recomendador con el fixture `recomendador_falso`.

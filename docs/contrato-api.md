@@ -89,11 +89,17 @@ caracteres y no solo espacios. Recomienda hasta 3 libros **del catálogo**; los 
 se descartan, y el `nombre` sale de la base. Puede responder `200 []` si nada le queda al lector.
 → `200 [{"libro_id": 2, "nombre": "El llano en llamas", "motivo": "<una frase>"}]`
 Orden de revisión: 401 → 422 → 404 → (llamada a Gemini) 503 / 504 / 502.
+
+**Reintento**: si Gemini falla por algo pasajero (429 por exceso momentáneo, 500, 503 o una respuesta que no cumple el
+esquema), la API espera 1 s y reintenta **una sola vez**, con lo que quede de los 20 s; si quedan menos de 5 s, no
+reintenta. Una clave inválida (400, 401 o 403), la cuota diaria agotada (429 con una cuota "PerDay") o el tiempo agotado
+no se reintentan. Cada falla queda en el registro del servidor (código, estado y mensaje de Gemini; la clave, tachada).
 - 422: `string_too_short` (`"String should have at least 3 characters"`), `string_too_long` (`"String should have at most
   300 characters"`), `value_error` (`"Value error, El gusto no puede ser solo espacios"`), todos con `"loc": ["body", "gusto"]`
 - 404 `{"detail": "El catálogo está vacío: no hay libros que recomendar"}` (no se llama a Gemini)
 - 503 `{"detail": "El recomendador no está configurado: falta GEMINI_API_KEY en backend/.env"}`
-- 504 `{"detail": "Gemini tardó demasiado en responder. Inténtalo otra vez."}` (límite: 20 s, sin reintentos)
+- 504 `{"detail": "Gemini tardó demasiado en responder. Inténtalo otra vez."}` (límite: 20 s en total, contando el
+  reintento)
 - 502 `{"detail": "Gemini no pudo generar la recomendación. Inténtalo más tarde."}` (cualquier otro error del proveedor o
   una respuesta que no cumple el esquema)
 

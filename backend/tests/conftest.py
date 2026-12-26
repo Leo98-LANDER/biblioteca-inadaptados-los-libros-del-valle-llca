@@ -78,6 +78,8 @@ def sin_gemini_de_verdad(monkeypatch):
     from app import ia
 
     monkeypatch.setattr(ia.genai, "Client", ClienteDeGeminiBloqueado)
+    # La pausa antes de reintentar no se espera de verdad: las pruebas que la revisan la anotan.
+    monkeypatch.setattr(ia, "_pausar", lambda segundos: None)
 
 
 @pytest.fixture(autouse=True)

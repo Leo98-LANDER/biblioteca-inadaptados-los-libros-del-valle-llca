@@ -1,6 +1,6 @@
 # Repaso general · Biblioteca Inadaptados
 
-*Estado del proyecto al 25 de diciembre de 2026: 200 libros en el catálogo y 47 pruebas que pasan.*
+*Estado del proyecto al 25 de diciembre de 2026: 200 libros en el catálogo y 73 pruebas que pasan.*
 
 ## 1. Qué es
 
@@ -132,6 +132,9 @@ El detalle de cada ruta está en [contrato-api.md](contrato-api.md).
   - sin key, responde **503**;
   - si Gemini tarda más de 20 segundos, **504**;
   - ante cualquier otro error, **502**.
+- **Reintenta una vez** si la falla es pasajera (429 momentáneo, 500, 503 o una respuesta mal formada), tras 1 segundo
+  y sin pasar de los 20 segundos. Con la clave inválida o la cuota del día agotada no reintenta. La causa de cada falla
+  queda en el registro del servidor, sin la clave.
 - **No confía en el modelo**: la API descarta los `libro_id` inventados o repetidos, se queda con 3 como
   máximo y toma el nombre del libro **de la base**, no de lo que dijo la IA.
 
@@ -178,13 +181,15 @@ Es HTML, CSS y JavaScript, sin build y sin Node.
 
 ### Las pruebas: `backend/tests/`
 
-**47 pruebas**, todas pasan.
+**73 pruebas**, todas pasan.
 
 | Archivo | Cuántas | Qué prueban |
 |---|---|---|
 | `test_api.py` | 24 | Rutas, login, gafete, validación, orden alfabético, el total de libros, la caché del sitio y el recomendador |
 | `test_catalogo.py` | 12 | El JSON tiene unos 200 libros válidos (ISBN-13 y con editorial), sin duplicados, con las sagas completas y bien repartidos; la semilla no duplica nada, pone al día una base vieja y no pisa lo editado a mano |
 | `test_portadas.py` | 11 | Libro sin portada, caché, falla de red, error de Open Library, ISBN fuera del catálogo e ISBN-10 |
+| `test_seguridad.py` | 14 | La clave del JWT (falta, de ejemplo, corta), bcrypt, y tokens que no sirven → 401 |
+| `test_ia.py` | 12 | El reintento de Gemini: falla y responde, falla dos veces, qué no se reintenta y el tiempo límite |
 
 - Usan su **propia base** (`biblioteca_pruebas`), que se crea, se migra y se siembra sola.
 - Cada prueba corre dentro de una transacción que **se deshace** al terminar, así que nada se acumula entre
@@ -241,7 +246,7 @@ Y cuando alguien abre el catálogo:
 
 - **En esta computadora** todo funciona:
   - la base de desarrollo tiene las 3 migraciones aplicadas y los 200 libros;
-  - `pytest` da 47 de 47;
+  - `pytest` da 73 de 73;
   - `pip check` no encuentra conflictos;
   - `alembic check` no encuentra diferencias.
 - **GitHub** (`Leo98-LANDER/biblioteca-inadaptados`, público) tiene **solo el primer commit**: la API, el
