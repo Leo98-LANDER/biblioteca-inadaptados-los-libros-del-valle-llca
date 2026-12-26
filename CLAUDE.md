@@ -55,7 +55,7 @@ en una base temporal `<base de pruebas>_migraciones` que crea y borra.
 ```
 CLAUDE.md · README.md · .gitignore · iniciar.py
 docs/                 documentación del proyecto
-frontend/             el sitio: index.html, estilos.css, app.js, rivendell.js y lectores.js (sin build; lo sirve api.py)
+frontend/             el sitio: index.html, estilos.css, app.js, rivendell.js, lectores.js y lecturas.js (sin build; lo sirve api.py)
 backend/
 ├── app/              el paquete de la API (se importa como app.<módulo>)
 ├── alembic/          migraciones; alembic.ini junto a esta carpeta
@@ -108,7 +108,9 @@ pone `alembic.ini` (`prepend_sys_path = %(here)s`) y lo pone uvicorn cuando se c
   PostgreSQL con `CON_ACENTO`/`SIN_ACENTO`, sin la extensión unaccent, y toma `%` y `_` como letras), ordena por id y luego recorta con `skip` y `limit` (de 1 a 100, por omisión 10); el total con el filtro
   va en el encabezado `X-Total-Libros` (`ENCABEZADO_TOTAL`), y el front lo usa para "Página 1 de 20 · 200 libros" y para
   cambiar "Siguiente" por "Volver al inicio" en la última página (con una sola página, "Siguiente" queda desactivado).
-  `GET /autores` y `GET /editoriales` (abiertos, en orden alfabético por nombre) existen para que el front muestre nombres.
+  `GET /autores` y `GET /editoriales` (abiertos, ordenados por id; el front los ordena por nombre para sus listas) existen
+  para que el front muestre nombres. El 409 de `DELETE /libros` lo arma `mensaje_libro_con_prestamos` («tiene 1 préstamo»,
+  «tiene 2 préstamos»).
   La comprobación de vida es `GET /salud`. Al final del archivo, `app.mount("/", StaticFiles(...))`
   sirve `frontend/` con `FrontSinCache` (un `StaticFiles` que pone `Cache-Control: no-cache`): tiene que quedar
   después de todas las rutas, porque atrapa todo lo que no coincidió.
@@ -189,6 +191,11 @@ pone `alembic.ini` (`prepend_sys_path = %(here)s`) y lo pone uvicorn cuando se c
     cambias `MAXIMO_LIBROS_SIN_DEVOLVER`, cámbialo también ahí. Las respuestas atrasadas se ignoran (`ultima_carga`,
     `ultima_busqueda`), `mandar()` no deja mandar dos cambios a la vez, y al cerrar sesión `olvidar()` borra de memoria todo
     dato de los lectores. Todo dato de la API pasa por `escapar()`.
+- **`frontend/lecturas.js`**: el botón «Leer gratis» del detalle. Expone un solo global, `Lecturas`, con
+  `buscar(nombre, autor)`: la clave es `"nombre|autor"` tal como están en el catálogo, y cada enlace va a Project
+  Gutenberg, Wikisource o la Biblioteca Virtual Miguel de Cervantes. Solo enlaces: el proyecto no guarda el texto de
+  ningún libro. Criterio: escrito en español y con más de cien años desde la muerte del autor (o anónimo antiguo).
+  `tests/test_lecturas.py` revisa que cada clave sea un libro del catálogo y que los enlaces vayan solo a esos sitios.
 - **Nombres del diseño**: el asistente del chat se llama **Elrond** (lo dicen `INSTRUCCIONES` en `app/chat.py`, que le
   piden no actuar escenas ni citar los libros o las películas, y los textos de la ventana en `app.js`). El panel de la
   bibliotecaria (`#panel`) se llama **El Concilio** en la navegación y en su encabezado; la ruta no cambia.

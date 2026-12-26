@@ -14,6 +14,10 @@ Elrond, que conversa sobre el catálogo con Gemini.
   cada saga. Al devolver un libro de una saga, sugiere el siguiente.
 - **Elrond**, el asistente del mostrador, responde a la bibliotecaria preguntas sobre el catálogo y su
   disponibilidad, y un recomendador propone hasta 3 libros según el gusto de un lector. Los dos piden sesión.
+- **Leer gratis.** En el detalle de 18 clásicos escritos en español y ya libres de derechos (como *Don Quijote*,
+  *La Celestina* o *Versos sencillos*), un botón abre la obra en Project Gutenberg, Wikisource o la Biblioteca
+  Virtual Miguel de Cervantes, en otra pestaña. **Solo es un enlace**: el proyecto no copia ni guarda el texto de
+  ningún libro. Los enlaces están en `frontend/lecturas.js`.
 - **Modo día y noche**, y un diseño que funciona en celular y en computadora.
 
 ## Capturas
@@ -24,7 +28,7 @@ El catálogo, de noche y de día (los libros prestados llevan la etiqueta «Pres
 
 ![El catálogo de día](docs/capturas/catalogo-dia.png)
 
-Un libro, con su edición y su ISBN:
+Un libro, con su edición, su ISBN y el botón «Leer gratis»:
 
 ![El detalle de un libro](docs/capturas/libro-noche.png)
 
@@ -70,7 +74,7 @@ backend/
 ├── verificar_catalogo.py   vuelve a verificar el catálogo contra Open Library
 ├── .env.example      plantilla de la configuración (sin secretos)
 └── requirements.txt  las dependencias, con versión exacta
-frontend/             el sitio: index.html, estilos.css, app.js, rivendell.js y lectores.js
+frontend/             el sitio: index.html, estilos.css, app.js, rivendell.js, lectores.js y lecturas.js
 docs/                 el contrato de la API, la verificación del catálogo y las capturas
 ```
 
@@ -188,16 +192,17 @@ Las reglas son constantes de `backend/app/prestamos.py` (`MAXIMO_LIBROS_SIN_DEVO
 | Método | Ruta | ¿Pide token? | Qué hace |
 |---|---|---|---|
 | `GET` | `/salud` | no | Comprueba que la API responde |
-| `GET` | `/autores` | no | Todos los autores (`id` y `nombre`), en orden alfabético |
-| `GET` | `/editoriales` | no | Todas las editoriales (`id` y `nombre`), en orden alfabético |
+| `GET` | `/autores` | no | Todos los autores (`id` y `nombre`), ordenados por `id` |
+| `GET` | `/editoriales` | no | Todas las editoriales (`id` y `nombre`), ordenadas por `id` |
 | `POST` | `/login` | no | Recibe `username` (correo) y `password`; devuelve un `access_token` |
 | `GET` | `/libros` | no | Lista libros por id, con `isbn`, `categoria`, `nivel_lectura`, `saga`, `numero_en_saga` y si está `disponible` (sin decir quién lo tiene). Acepta `autor_id`, `titulo` (búsqueda parcial, sin distinguir mayúsculas ni acentos), `skip` (≥ 0) y `limit` (1 a 100, por omisión 10). El total va en el encabezado `X-Total-Libros` |
 | `GET` | `/libros/{id}` | no | Un libro, o 404 si no existe |
 | `POST` | `/libros` | sí | Crea un libro |
 | `PUT` | `/libros/{id}` | sí | Reemplaza un libro |
-| `DELETE` | `/libros/{id}` | sí | Borra un libro, salvo que tenga préstamos (409) |
+| `DELETE` | `/libros/{id}` | sí | Borra un libro, salvo que tenga préstamos, aunque ya se hayan devuelto (409: «El libro 3 tiene 1 préstamo») |
 | `GET` | `/portadas/{isbn}` | no | La portada (JPEG) de un libro del catálogo, desde Open Library y guardada en caché; 404 si no hay |
 | `POST` | `/recomendaciones` | sí | Recibe `{"gusto": "..."}` y recomienda hasta 3 libros del catálogo con Gemini, cada uno con su motivo |
+| `POST` | `/chat` | sí | Conversa con Elrond: recibe `{"mensaje": "...", "conversacion_id": ...}` y devuelve su respuesta |
 | `GET` | `/lectores` | sí | Busca lectores por `nombre` (parcial, sin distinguir mayúsculas ni acentos), con `skip` y `limit`; cada uno trae `prestamos_activos` y `lector_frecuente`. El total va en `X-Total-Lectores` |
 | `POST` | `/lectores` | sí | Da de alta un lector: `nombre`, `edad`, `direccion` y `grado` opcional (Secundaria, Preparatoria o Universidad) |
 | `GET` | `/lectores/{id}` | sí | Un lector con los libros que tiene, su historial, sus insignias y su avance en cada saga |
@@ -206,9 +211,9 @@ Las reglas son constantes de `backend/app/prestamos.py` (`MAXIMO_LIBROS_SIN_DEVO
 | `POST` | `/prestamos/{id}/devolucion` | sí | Registra la devolución; 409 si ya se había devuelto |
 | `GET` | `/prestamos` | sí | Los préstamos sin devolver, el que vence primero arriba. Filtros `vencidos=true` y `por_vencer=true` (vence en 3 días o menos). El total va en `X-Total-Prestamos` |
 
-El token se manda en el encabezado `Authorization: Bearer <access_token>`. Lo que recibe y devuelve cada ruta, con
-todos sus errores, está en [docs/contrato-api.md](docs/contrato-api.md). Elrond conversa por `POST /chat`, también
-con sesión.
+El token se manda en el encabezado `Authorization: Bearer <access_token>`. [docs/contrato-api.md](docs/contrato-api.md)
+empieza con un resumen de una página (método, ruta, token, qué recibe, qué devuelve y sus errores) y después trae el
+detalle de cada ruta, con sus mensajes exactos.
 
 ## Variables del `.env`
 
@@ -268,10 +273,15 @@ lo que se haya editado a mano no lo toca.
 ## Créditos
 
 - Proyecto escolar del curso de Programación Orientada a Objetos de Instituto Inadaptados.
-- El diseño «Biblioteca en Rivendell» es un homenaje escolar, sin fines comerciales, a la obra de J. R. R. Tolkien.
-  Los nombres y lugares de esa obra pertenecen a sus titulares; este proyecto no está afiliado con ellos.
+- El estilo «Biblioteca en Rivendell» es **diseño personal del autor del proyecto**: los colores, el valle, los arcos,
+  los estantes, las puertas de Elrond y el título en letras élficas se diseñaron para este proyecto; no vienen de una
+  plantilla ni de otro sitio. Es un homenaje escolar, sin fines comerciales, a la obra de J. R. R. Tolkien. Los nombres
+  y lugares de esa obra pertenecen a sus titulares; este proyecto no está afiliado con ellos.
 - Las letras élficas se trazaron a partir de **Tengwar Annatar**, la tipografía de Johan Winge, que permite el uso no
   comercial.
 - Las ilustraciones del sitio (el valle, los arcos, los estantes y las puertas) son propias.
 - Los datos y las portadas de los libros vienen de [Open Library](https://openlibrary.org) (su API y su Covers API).
+- «Leer gratis» solo enlaza a otros sitios, que publican esas obras de dominio público:
+  [Project Gutenberg](https://www.gutenberg.org), [Wikisource en español](https://es.wikisource.org) y la
+  [Biblioteca Virtual Miguel de Cervantes](https://www.cervantesvirtual.com). El texto vive allá, no en este proyecto.
 - Elrond y el recomendador usan [Gemini](https://ai.google.dev/) de Google.

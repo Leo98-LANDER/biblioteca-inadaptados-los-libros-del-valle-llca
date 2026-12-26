@@ -3,6 +3,42 @@
 Base: `http://127.0.0.1:8000`. Todo es JSON en UTF-8, salvo el cuerpo de `/login`. Las rutas con 🔒 piden
 `Authorization: Bearer <access_token>` (el token se obtiene en `/login` y vence a los `MINUTOS_VIGENCIA`, 30 por omisión).
 
+## Resumen
+
+🔒 = pide `Authorization: Bearer <access_token>`. Sin token, o con uno vencido o alterado, toda ruta 🔒 responde 401
+antes de revisar lo demás. Un **libro** es `{id, nombre, autor_id, editorial_id, isbn, categoria, nivel_lectura, saga,
+numero_en_saga, disponible}`; un **lector** y un **préstamo** se describen en [Lectores y préstamos](#lectores-y-préstamos-).
+
+| Método | Ruta | 🔒 | Recibe | Devuelve | Errores |
+|---|---|---|---|---|---|
+| GET | `/salud` | no | — | 200 `{mensaje}` | — |
+| GET | `/autores` | no | — | 200 `[{id, nombre}]`, todos, por id | — |
+| GET | `/editoriales` | no | — | 200 `[{id, nombre}]`, todas, por id | — |
+| POST | `/login` | no | formulario: `username` (el correo) y `password` | 200 `{access_token, token_type: "bearer"}` | 401, 422 |
+| GET | `/libros` | no | consulta: `autor_id`, `titulo`, `skip` ≥ 0, `limit` 1–100 (10) | 200 `[libro]` por id; total en `X-Total-Libros` | 422 |
+| GET | `/libros/{libro_id}` | no | — | 200 libro | 404, 422 |
+| POST | `/libros` | sí | JSON `{nombre, autor_id, editorial_id}` | 201 `{nombre, autor_id, editorial_id}` (sin `id`) | 401, 400, 422 |
+| PUT | `/libros/{libro_id}` | sí | JSON, igual que POST | 200, igual que POST (sin `id`) | 401, 404, 400, 422 |
+| DELETE | `/libros/{libro_id}` | sí | — | 204 sin cuerpo | 401, 404, 409, 422 |
+| GET | `/portadas/{isbn}` | no | — | 200 imagen JPEG | 404, 502 |
+| POST | `/recomendaciones` | sí | JSON `{gusto}` (3–300) | 200 `[{libro_id, nombre, motivo}]`, hasta 3 | 401, 422, 404, 502, 503, 504 |
+| POST | `/chat` | sí | JSON `{mensaje}` (1–500) y `conversacion_id` desde el 2.º | 200 `{conversacion_id, respuesta}` | 401, 422, 429, 502, 503, 504 |
+| GET | `/lectores` | sí | consulta: `nombre`, `skip`, `limit` | 200 `[lector]` por nombre; total en `X-Total-Lectores` | 401, 422 |
+| POST | `/lectores` | sí | JSON `{nombre, edad, direccion, grado}` | 201 lector, con `id` | 401, 422 |
+| GET | `/lectores/{lector_id}` | sí | — | 200 la tarjeta: préstamos, insignias, sagas | 401, 404, 422 |
+| PUT | `/lectores/{lector_id}` | sí | JSON, igual que POST | 200 lector | 401, 404, 422 |
+| POST | `/prestamos` | sí | JSON `{lector_id, libro_id}` | 201 préstamo, por 14 días | 401, 404, 409, 422 |
+| POST | `/prestamos/{prestamo_id}/devolucion` | sí | — | 200 préstamo devuelto | 401, 404, 409, 422 |
+| GET | `/prestamos` | sí | consulta: `vencidos`, `por_vencer`, `skip`, `limit` | 200 `[préstamo]` sin devolver; total en `X-Total-Prestamos` | 401, 422 |
+
+Qué quiere decir cada error: **400** el autor o la editorial no existen · **401** falta el token, no sirve o el correo
+o la contraseña están mal · **404** no existe lo que se pide · **409** choca con una regla (el libro está prestado, el
+lector ya tiene 2, el préstamo ya se devolvió, el libro tiene préstamos y no se puede borrar) · **422** un dato no
+cumple el formato · **429** se acabó la cuota de Gemini · **502** Gemini u Open Library fallaron · **503** falta
+`GEMINI_API_KEY` · **504** Gemini tardó más de 20 s. Cualquier otra ruta sirve el front (`frontend/`).
+
+El resto del documento es el detalle de cada ruta, con sus mensajes exactos.
+
 ## Formato de los errores
 
 - **400, 401, 404, 409**: `{"detail": "<mensaje en español>"}`.
@@ -13,39 +49,17 @@ Base: `http://127.0.0.1:8000`. Todo es JSON en UTF-8, salvo el cuerpo de `/login
   `{"detail": [{"type": "...", "loc": ["body"|"query"|"path", "<campo>"], "msg": "...", "input": ..., "ctx": {...}}]}`.
   `ctx` solo aparece en algunos tipos. Hay un objeto por cada campo con error.
 
-## Endpoints
-
-| Método | Ruta | 🔒 | Éxito | Errores |
-|---|---|---|---|---|
-| GET | `/salud` | no | 200 | — |
-| GET | `/autores` | no | 200 | — |
-| GET | `/editoriales` | no | 200 | — |
-| POST | `/login` | no | 200 | 401, 422 |
-| GET | `/libros` | no | 200 | 422 |
-| GET | `/libros/{libro_id}` | no | 200 | 404, 422 |
-| POST | `/libros` | sí | 201 | 401, 400, 422 |
-| PUT | `/libros/{libro_id}` | sí | 200 | 401, 404, 400, 422 |
-| DELETE | `/libros/{libro_id}` | sí | 204 | 401, 404, 409, 422 |
-| POST | `/recomendaciones` | sí | 200 | 401, 422, 404, 502, 503, 504 |
-| GET | `/portadas/{isbn}` | no | 200 (imagen) | 404, 502 |
-| GET | `/lectores` | sí | 200 | 401, 422 |
-| POST | `/lectores` | sí | 201 | 401, 422 |
-| GET | `/lectores/{lector_id}` | sí | 200 | 401, 404, 422 |
-| PUT | `/lectores/{lector_id}` | sí | 200 | 401, 404, 422 |
-| POST | `/prestamos` | sí | 201 | 401, 404, 409, 422 |
-| POST | `/prestamos/{prestamo_id}/devolucion` | sí | 200 | 401, 404, 409, 422 |
-| GET | `/prestamos` | sí | 200 | 401, 422 |
+## Detalle de cada ruta
 
 **GET /** (y cualquier ruta que no esté en la tabla): no es de la API; sirve el front, los archivos de `frontend/`
 (`/` → `index.html`). Un archivo que no existe responde `404 {"detail": "Not Found"}`.
 
 **GET /salud**: comprueba que la API responde. → `200 {"mensaje": "Biblioteca Inadaptados, en línea"}`
 
-**GET /autores** y **GET /editoriales**: listas completas, en orden alfabético por `nombre`, sin paginar. El orden es
-el de la intercalación de la base (`Spanish_Mexico`): no distingue acentos ni mayúsculas, así que "Ángeles Mastretta"
-va entre las A.
-→ `200 [{"id": 30, "nombre": "Adolfo Bioy Casares"}, {"id": 38, "nombre": "Agatha Christie"}, …]`
-→ `200 [{"id": 103, "nombre": "A&C Black"}, {"id": 32, "nombre": "Agebe"}, …]`
+**GET /autores** y **GET /editoriales**: listas completas, ordenadas por `id`, sin paginar. El front las ordena por
+nombre para sus listas desplegables.
+→ `200 [{"id": 1, "nombre": "Juan Rulfo"}, {"id": 2, "nombre": "Elena Garro"}, {"id": 3, "nombre": "J. R. R. Tolkien"}, …]`
+→ `200 [{"id": 1, "nombre": "Fondo de Cultura Económica"}, {"id": 2, "nombre": "Joaquín Mortiz"}, {"id": 3, "nombre": "Minotauro"}, …]`
 
 **POST /login**: cuerpo `application/x-www-form-urlencoded` (no JSON). Requeridos: `username` (el correo) y `password`.
 Opcionales del estándar OAuth2: `grant_type` (solo `password`), `scope`, `client_id` y `client_secret`.
@@ -95,8 +109,8 @@ Orden de revisión: 401 → 422 → 404 (`"No existe un libro con id 999999"`) �
 
 **DELETE /libros/{libro_id}** 🔒 → `204` sin cuerpo.
 - 404 `{"detail": "No existe un libro con id 999999"}` (se revisa antes que el 409)
-- 409 si el libro tiene préstamos, aunque ya se hayan devuelto: `{"detail": "El libro 3 tiene un 1 prestamos"}`. El texto es literal tal como lo arma
-  la API, con su redacción y sin acento: `"El libro {id} tiene un {n} prestamos"`.
+- 409 si el libro tiene préstamos, aunque ya se hayan devuelto: `{"detail": "El libro 3 tiene 1 préstamo"}`, o con más
+  de uno, `{"detail": "El libro 3 tiene 2 préstamos"}`. El libro se queda para no perder el historial de los lectores.
 
 **POST /recomendaciones** 🔒: el Recomendador del mostrador (Gemini). Cuerpo JSON `{"gusto": str}`, de 3 a 300
 caracteres y no solo espacios. Recomienda hasta 3 libros **del catálogo**; los `libro_id` que el modelo invente o repita
@@ -116,6 +130,21 @@ no se reintentan. Cada falla queda en el registro del servidor (código, estado 
   reintento)
 - 502 `{"detail": "Gemini no pudo generar la recomendación. Inténtalo más tarde."}` (cualquier otro error del proveedor o
   una respuesta que no cumple el esquema)
+
+**POST /chat** 🔒: Elrond, el asistente de la biblioteca (Gemini). Cuerpo JSON `{"mensaje": str, "conversacion_id": str | null}`:
+`mensaje` de 1 a 500 caracteres y no solo espacios. En el primer mensaje no se manda `conversacion_id` (o va `null`); en
+los siguientes, el que devolvió la respuesta anterior. Cada conversación es de la cuenta que la empezó, recuerda los
+últimos 20 mensajes y se olvida tras 30 minutos sin actividad. Si el `conversacion_id` no existe o venció, empieza una
+nueva sin error y devuelve otro id (el front avisa que la anterior venció). Gemini recibe el catálogo (título, autor,
+editorial, categoría, nivel y si está prestado y hasta cuándo), nunca datos de los lectores.
+→ `200 {"conversacion_id": "3f2c…", "respuesta": "<texto de Elrond>"}`. Si los filtros de Gemini bloquean la pregunta, la
+respuesta es `"No puedo responder a eso. ¿Te ayudo a buscar un libro?"`, también con 200.
+- 422 `value_error` con `"Value error, El mensaje no puede ser solo espacios"`; `string_too_short` / `string_too_long` en `["body", "mensaje"]`
+- 429 `{"detail": "Se alcanzó el límite de uso de Gemini. Inténtalo más tarde."}`
+- 503 `{"detail": "El chat no está configurado: falta GEMINI_API_KEY en backend/.env"}`
+- 504 `{"detail": "Gemini tardó demasiado en responder. Inténtalo otra vez."}` (límite: 20 s)
+- 502 `{"detail": "Gemini no pudo responder. Inténtalo más tarde."}`
+Un mensaje que falla no se guarda en la conversación.
 
 **GET /portadas/{isbn}**: la portada de un libro del catálogo, en JPEG (`Content-Type: image/jpeg`,
 `Cache-Control: public, max-age=604800`). La API la pide a la Covers API de Open Library

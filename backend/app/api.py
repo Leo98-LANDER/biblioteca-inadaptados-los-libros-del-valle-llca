@@ -43,14 +43,14 @@ def revisar_referencias(datos: LibroCrear, sesion: Session)-> None:
 def salud():
     return {"mensaje":"Biblioteca Inadaptados, en línea"}
 
-# En orden alfabético (según la intercalación de la base), para encontrar un nombre en una lista larga.
+# Ordenados por id, como los demás listados de la API. El front los ordena por nombre para sus listas.
 @app.get("/autores", response_model=list[AutorLeer])
 def listar_autores(sesion: Session = Depends(obtener_sesion)):
-    return sesion.query(Autor).order_by(Autor.nombre).all()
+    return sesion.query(Autor).order_by(Autor.id).all()
 
 @app.get("/editoriales", response_model=list[EditorialLeer])
 def listar_editoriales(sesion: Session = Depends(obtener_sesion)):
-    return sesion.query(Editorial).order_by(Editorial.nombre).all()
+    return sesion.query(Editorial).order_by(Editorial.id).all()
 
 @app.post("/login", response_model= Token)
 def login(
@@ -101,12 +101,15 @@ def actualizar_libro(libro_id: int, datos: LibrosActualizar, sesion: Session = D
     sesion.commit()
     return libro
 
+def mensaje_libro_con_prestamos(libro_id: int, cuantos: int) -> str:
+    """El 409 al borrar un libro que tiene préstamos (devueltos o no): «tiene 1 préstamo», «tiene 2 préstamos»."""
+    return f"El libro {libro_id} tiene {cuantos} {'préstamo' if cuantos == 1 else 'préstamos'}"
+
 @app.delete("/libros/{libro_id}", status_code=204, dependencies=gafete)
 def borrar_libro(libro_id: int, sesion: Session = Depends(obtener_sesion)):
     libro = buscar_libro(libro_id, sesion)
     if libro.prestamos:
-        raise HTTPException(status_code=409,detail=f"El libro {libro_id} tiene un {len(libro.prestamos)} prestamos")
-    
+        raise HTTPException(status_code=409, detail=mensaje_libro_con_prestamos(libro_id, len(libro.prestamos)))
     sesion.delete(libro)
     sesion.commit()
 

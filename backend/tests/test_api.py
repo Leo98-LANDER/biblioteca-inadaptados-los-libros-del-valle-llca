@@ -1,5 +1,6 @@
 import math
-import unicodedata
+
+import pytest
 
 from app.catalogo import Catalogo
 from app.modelos import Autor, Libro
@@ -45,6 +46,60 @@ def test_crear_libro_sin_token_responde_401(cliente):
     assert respuesta.status_code == 401
 
 
+@pytest.fixture
+def libro_nuevo(cliente, encabezado_con_token, sesion_de_prueba):
+    """Un libro dado de alta en la prueba (nadie más lo tiene ni lo ha pedido): su id."""
+    datos = {**LIBRO_VALIDO, "nombre": "Libro de prueba para dar de baja"}
+    respuesta = cliente.post("/libros", json=datos, headers=encabezado_con_token)
+    assert respuesta.status_code == 201, respuesta.text
+    # POST /libros responde sin el id (response_model=LibroCrear): se busca en la base, dentro de la misma transacción.
+    return sesion_de_prueba.query(Libro).filter_by(nombre=datos["nombre"]).one().id
+
+
+def prestar_y_devolver(cliente, encabezado, libro_id, veces):
+    """Presta el libro `veces` veces a un lector nuevo y lo devuelve cada vez: deja `veces` préstamos en su historial."""
+    lector = {"nombre": "Lector de prueba", "edad": 16, "direccion": "Calle Inventada 1", "grado": None}
+    lector_id = cliente.post("/lectores", json=lector, headers=encabezado).json()["id"]
+    for _ in range(veces):
+        prestamo = cliente.post("/prestamos", json={"lector_id": lector_id, "libro_id": libro_id}, headers=encabezado)
+        assert prestamo.status_code == 201, prestamo.text
+        devolucion = cliente.post(f"/prestamos/{prestamo.json()['id']}/devolucion", headers=encabezado)
+        assert devolucion.status_code == 200, devolucion.text
+
+
+def test_borrar_un_libro_sin_prestamos_con_token_responde_204_y_ya_no_existe(cliente, encabezado_con_token, libro_nuevo):
+    respuesta = cliente.delete(f"/libros/{libro_nuevo}", headers=encabezado_con_token)
+
+    assert respuesta.status_code == 204
+    assert cliente.get(f"/libros/{libro_nuevo}").status_code == 404
+
+
+def test_borrar_un_libro_sin_token_responde_401_y_no_lo_borra(cliente, libro_nuevo):
+    respuesta = cliente.delete(f"/libros/{libro_nuevo}")
+
+    assert respuesta.status_code == 401
+    assert cliente.get(f"/libros/{libro_nuevo}").status_code == 200
+
+
+def test_borrar_el_libro_999999_que_no_existe_responde_404(cliente, encabezado_con_token):
+    respuesta = cliente.delete("/libros/999999", headers=encabezado_con_token)
+
+    assert respuesta.status_code == 404
+
+
+@pytest.mark.parametrize(("veces", "mensaje"), [(1, "tiene 1 préstamo"), (2, "tiene 2 préstamos")])
+def test_borrar_un_libro_con_prestamos_devueltos_responde_409_en_singular_o_plural(
+    cliente, encabezado_con_token, libro_nuevo, veces, mensaje
+):
+    prestar_y_devolver(cliente, encabezado_con_token, libro_nuevo, veces)
+
+    respuesta = cliente.delete(f"/libros/{libro_nuevo}", headers=encabezado_con_token)
+
+    assert respuesta.status_code == 409
+    assert respuesta.json() == {"detail": f"El libro {libro_nuevo} {mensaje}"}
+    assert cliente.get(f"/libros/{libro_nuevo}").status_code == 200
+
+
 def test_pedir_el_libro_999999_que_no_existe_responde_404(cliente):
     respuesta = cliente.get("/libros/999999")
 
@@ -72,32 +127,26 @@ def test_saltar_todos_los_libros_trae_lista_vacia_con_200(cliente, sesion_de_pru
     assert respuesta.json() == []
 
 
-def orden_alfabetico(nombre: str) -> str:
-    """Como ordena la base en español: sin distinguir acentos ni mayúsculas ("Ángeles" va con la A)."""
-    sin_acentos = "".join(c for c in unicodedata.normalize("NFKD", nombre) if not unicodedata.combining(c))
-    return sin_acentos.casefold()
-
-
-def test_get_autores_sin_token_responde_200_con_id_y_nombre_en_orden_alfabetico(cliente):
+def test_get_autores_sin_token_responde_200_con_id_y_nombre_ordenados_por_id(cliente):
     respuesta = cliente.get("/autores")
 
     assert respuesta.status_code == 200
     autores = respuesta.json()
     assert all(set(autor) == {"id", "nombre"} for autor in autores)
-    nombres = [autor["nombre"] for autor in autores]
-    assert nombres == sorted(nombres, key=orden_alfabetico)
-    assert {"Juan Rulfo", "Elena Garro"} <= set(nombres)
+    ids = [autor["id"] for autor in autores]
+    assert ids == sorted(ids) and len(ids) == len(set(ids))
+    assert {"Juan Rulfo", "Elena Garro"} <= {autor["nombre"] for autor in autores}
 
 
-def test_get_editoriales_sin_token_responde_200_con_id_y_nombre_en_orden_alfabetico(cliente):
+def test_get_editoriales_sin_token_responde_200_con_id_y_nombre_ordenados_por_id(cliente):
     respuesta = cliente.get("/editoriales")
 
     assert respuesta.status_code == 200
     editoriales = respuesta.json()
     assert all(set(editorial) == {"id", "nombre"} for editorial in editoriales)
-    nombres = [editorial["nombre"] for editorial in editoriales]
-    assert nombres == sorted(nombres, key=orden_alfabetico)
-    assert {"Fondo de Cultura Económica", "Joaquín Mortiz"} <= set(nombres)
+    ids = [editorial["id"] for editorial in editoriales]
+    assert ids == sorted(ids) and len(ids) == len(set(ids))
+    assert {"Fondo de Cultura Económica", "Joaquín Mortiz"} <= {editorial["nombre"] for editorial in editoriales}
 
 
 def test_get_libros_dice_el_total_en_el_encabezado_con_y_sin_filtro(cliente, sesion_de_prueba):
@@ -171,7 +220,6 @@ def test_las_portadas_conservan_su_cache_de_una_semana(cliente, monkeypatch, ses
 # ---------- Recomendador del mostrador (ninguna prueba llama a Gemini) ----------
 
 import httpx2  # noqa: E402
-import pytest  # noqa: E402
 from google.genai import errors as errores_de_gemini  # noqa: E402
 from pydantic import SecretStr  # noqa: E402
 
