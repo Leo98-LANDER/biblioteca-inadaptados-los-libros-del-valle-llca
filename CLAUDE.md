@@ -45,7 +45,10 @@ de importar cualquier módulo de `app` que llame a `obtener_configuracion()` (po
 después). Se niega a correr si las dos URL son iguales. Crea la base de pruebas si no existe, la
 migra y la siembra si está vacía. Cada prueba usa una sesión dentro de una transacción que se deshace
 al final (`join_transaction_mode="create_savepoint"` + `dependency_overrides[obtener_sesion]`), así
-que nada se acumula entre corridas.
+que nada se acumula entre corridas. Dos excepciones en `tests/test_prestamos.py`: las pruebas de peticiones simultáneas
+(fixture `mostrador_real`) usan conexiones de verdad con su propio commit y borran al final los lectores y préstamos que
+crearon; y `test_la_migracion_sube_baja_y_vuelve_a_subir` corre Alembic (upgrade → downgrade → upgrade y `alembic check`)
+en una base temporal `<base de pruebas>_migraciones` que crea y borra.
 
 ## Arquitectura
 
@@ -75,15 +78,24 @@ pone `alembic.ini` (`prepend_sys_path = %(here)s`) y lo pone uvicorn cuando se c
   de la contraseña rompería configparser. El `sqlalchemy.url` de `alembic.ini` es solo un marcador.
 - **`app/modelos.py`**: los modelos de SQLAlchemy 2 (`Mapped` / `mapped_column`): `Autor`, `Editorial`, `Libro`,
   `Usuario`, `Prestamo` y `Bibliotecario`. `Libro` tiene además `isbn` (único), `categoria` y `nivel_lectura`,
-  los tres opcionales. `Prestamo` es la tabla intermedia entre `Usuario` y `Libro`, y
+  los tres opcionales, y `saga` y `numero_en_saga` (opcionales, siempre juntos: `ck_libros_saga_completa`; únicos en
+  pareja). `Libro.disponible` es un `column_property` (una subconsulta `NOT EXISTS` con su propio alias de `prestamos`)
+  que sale en la misma consulta que el libro. `Usuario` es el **lector** (así se llama en la API; la tabla sigue siendo
+  `usuarios`) y tiene `grado` opcional (`GRADOS`, los mismos valores que `NIVELES_DE_LECTURA`; `ck_usuarios_grado`).
+  `Prestamo.fecha_devolucion` vacía = sin devolver; el índice único parcial `uq_prestamos_libro_sin_devolver` no deja dos
+  préstamos sin devolver del mismo libro. Las reglas de la base se declaran también en `__table_args__` para que
+  `--autogenerate` no vea diferencias. `Prestamo` es la tabla intermedia entre `Usuario` y `Libro`, y
   `Libro.usuarios` y `Usuario.libros` son relaciones `viewonly` que pasan por ella. Hay que importar
   este módulo para que las tablas queden registradas en `Base.metadata`, y por eso `alembic/env.py` lo
   importa.
 - **`app/esquemas.py`**: los modelos de Pydantic de entrada y salida de la API (`LibroCrear`, `LibroLeer`,
-  `LibrosActualizar`, `Token`).
+  `LibrosActualizar`, `Token`, y los de lectores y préstamos: `LectorCrear`, `LectorEnLista`, `LectorDetalle`,
+  `PrestamoPedir` y `PrestamoLeer`). `PrestamoPedir` tiene `extra="forbid"`: el plazo no se elige, así que mandar
+  `fecha_entrega` es un 422.
 - **`app/catalogo.py`**: `CATEGORIAS` y `NIVELES_DE_LECTURA` (los valores válidos del catálogo), y la clase
   `Catalogo`, la capa de lógica de negocio sobre una sesión. Lanza
-  `LibroNoEncontradoError` (de `excepciones.py`), que `api.py` convierte en un HTTP 404.
+  `LibroNoEncontradoError` (de `excepciones.py`), que `api.py` convierte en un HTTP 404. `contiene_sin_acentos(columna,
+  texto)` es la búsqueda parcial sin mayúsculas ni acentos; la usan `filtro_por_titulo` y la búsqueda de lectores.
 - **`app/seguridad.py`**: hashea contraseñas con bcrypt y genera y valida el JWT (python-jose, HS256;
   clave y minutos de vigencia salen de la configuración).
   La dependencia `bibliotecario_actual` (el "gafete") saca el bibliotecario del token y responde 401
@@ -102,6 +114,19 @@ pone `alembic.ini` (`prepend_sys_path = %(here)s`) y lo pone uvicorn cuando se c
   después de todas las rutas, porque atrapa todo lo que no coincidió.
   El contrato completo (cuerpos, respuestas y mensajes de error exactos) está en `docs/contrato-api.md`:
   si cambias una ruta, un esquema o un mensaje, actualízalo.
+- **`app/prestamos.py`**: las reglas del mostrador, en constantes (`MAXIMO_LIBROS_SIN_DEVOLVER = 2`,
+  `DIAS_DE_PRESTAMO = 14`, `DIAS_PARA_AVISAR = 3`, `LIBROS_PARA_SER_FRECUENTE = 5`, `INSIGNIAS_POR_LIBROS`,
+  `MENSAJE_MAXIMO`), los cálculos sin base (`estado_del_plazo`, `insignias_por_libros`, `siguiente_insignia`,
+  `siguiente_de_la_saga`) y la clase `Mostrador`, que lanza `NoEncontradoError` (404) y `ConflictoDePrestamoError` (409).
+  **Candados**: `prestar` y `devolver` bloquean primero al lector y luego al libro (`with_for_update`), siempre en ese
+  orden, y cuentan con una consulta nueva después de tener los dos; la devolución es un `UPDATE … WHERE fecha_devolucion
+  IS NULL`. Si cambias esto, respeta el orden. Las listas (`buscar_lectores`, `prestamos_activos`, `detalle`) hacen un
+  número fijo de consultas: subconsultas para los conteos, y `_lecturas` y `_libros_de_sagas` en una sola consulta cada
+  una para todas las filas (lo prueba `test_las_listas_no_hacen_una_consulta_por_cada_fila`). Leído = devuelto; las
+  insignias y el avance se calculan, no hay tabla.
+- **`app/rutas_prestamos.py`**: el `APIRouter` de `/lectores` y `/prestamos`, con el gafete en todo el router. Solo recibe
+  los datos, llama a `Mostrador` y traduce sus errores con `_atender`. `api.py` lo incluye antes del front. Los totales
+  van en `X-Total-Lectores` y `X-Total-Prestamos`.
 - **`app/ia.py`**: `recomendar(gusto, libros)` llama a Gemini con el SDK `google-genai`
   (`models.generate_content`, `response_schema=RespuestaIA`). El límite es de 20 s **en total**: una falla pasajera
   (`CODIGOS_PASAJEROS` 429/500/503 que no sea la cuota "PerDay", o una respuesta mal formada) se reintenta una sola vez
@@ -111,7 +136,9 @@ pone `alembic.ini` (`prepend_sys_path = %(here)s`) y lo pone uvicorn cuando se c
   `conftest.py` cambia `ia._pausar` para que ninguna prueba espere de verdad.
   `POST /recomendaciones` lo recibe con la dependencia `obtener_recomendador` y descarta los `libro_id`
   que no existan. **Ninguna prueba llama a Gemini**: `conftest.py` bloquea `genai.Client` en todas, y las
-  pruebas cambian el recomendador con el fixture `recomendador_falso`.
+  pruebas cambian el recomendador con el fixture `recomendador_falso`. **A Gemini nunca se le manda un dato de los
+  lectores**: el recomendador recibe solo id, nombre, autor y editorial de cada libro, y `chat.describir_catalogo` solo
+  dice si un libro está prestado (sin devolver, aunque haya pasado su entrega) y hasta cuándo, nunca quién lo tiene.
 - **`app/portadas.py`**: `obtener_portada(isbn)` devuelve la ruta de la portada en `CARPETA_CACHE`
   (`backend/cache_portadas/`), descargándola la primera vez de la Covers API de Open Library con `requests` (10 s de
   límite). Si Open Library no tiene portada, deja un marcador `<isbn>.sin-portada` y no vuelve a preguntar en una semana.
@@ -155,7 +182,9 @@ pone `alembic.ini` (`prepend_sys_path = %(here)s`) y lo pone uvicorn cuando se c
   duplica; devuelve cuántos libros agregó. Lo reusan las pruebas.
 
 Migraciones en `backend/alembic/versions/`: `b86bfae2b544` (esquema inicial) → `0fb6727d3e3d`
-(tabla `bibliotecarios`) → `eaa9e6a143b3` (`isbn`, `categoria` y `nivel_lectura` en `libros`). Solo cambian el esquema; los datos los siembra `semilla.py`. Alembic no
+(tabla `bibliotecarios`) → `eaa9e6a143b3` (`isbn`, `categoria` y `nivel_lectura` en `libros`) → `1d4792b54cba`
+(`usuarios.grado`, `prestamos.fecha_devolucion` con su índice único parcial, `libros.saga` y `libros.numero_en_saga`,
+y sus reglas `CHECK`). Solo cambian el esquema; los datos los siembra `semilla.py`. Alembic no
 crea la base de datos en sí: si no existe, `app.basedatos.crear_base_si_no_existe()` la crea.
 
 ## Reglas del proyecto

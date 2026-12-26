@@ -6,7 +6,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session, joinedload
 
-from app import chat, ia, portadas
+from app import chat, ia, portadas, rutas_prestamos
 from app.basedatos import obtener_sesion
 from app.catalogo import Catalogo, filtro_por_titulo
 from app.esquemas import (
@@ -152,8 +152,10 @@ def recomendar_libros(
     return resultado
 
 
-# El chat (app/chat.py). Va antes del montaje del front en "/", que atrapa todo lo que sigue.
+# El chat (app/chat.py) y los lectores y préstamos (app/rutas_prestamos.py). Van antes del montaje del front
+# en "/", que atrapa todo lo que sigue.
 app.include_router(chat.router)
+app.include_router(rutas_prestamos.router)
 
 
 # ---------- Portadas (Covers API de Open Library, con caché en disco) ----------

@@ -22,13 +22,18 @@ CON_ACENTO = "áàâäãåéèêëíìîïóòôöõúùûüñçýÿÁÀÂÄÃÅ
 SIN_ACENTO = "".join(quitar_acentos(letra) for letra in CON_ACENTO)
 
 
-def filtro_por_titulo(titulo: str):
-    """La condición "el nombre contiene `titulo`", sin distinguir mayúsculas ni acentos.
+def contiene_sin_acentos(columna, texto: str):
+    """La condición "`columna` contiene `texto`", sin distinguir mayúsculas ni acentos.
 
     % y _ se buscan como letras normales, no como comodines de LIKE.
     """
-    buscado = quitar_acentos(titulo).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return func.translate(Libro.nombre, CON_ACENTO, SIN_ACENTO).ilike(f"%{buscado}%", escape="\\")
+    buscado = quitar_acentos(texto).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return func.translate(columna, CON_ACENTO, SIN_ACENTO).ilike(f"%{buscado}%", escape="\\")
+
+
+def filtro_por_titulo(titulo: str):
+    """La condición "el nombre del libro contiene `titulo`", sin distinguir mayúsculas ni acentos."""
+    return contiene_sin_acentos(Libro.nombre, titulo)
 
 
 class Catalogo:

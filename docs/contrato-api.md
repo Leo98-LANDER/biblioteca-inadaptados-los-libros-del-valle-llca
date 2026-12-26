@@ -28,6 +28,13 @@ Base: `http://127.0.0.1:8000`. Todo es JSON en UTF-8, salvo el cuerpo de `/login
 | DELETE | `/libros/{libro_id}` | sí | 204 | 401, 404, 409, 422 |
 | POST | `/recomendaciones` | sí | 200 | 401, 422, 404, 502, 503, 504 |
 | GET | `/portadas/{isbn}` | no | 200 (imagen) | 404, 502 |
+| GET | `/lectores` | sí | 200 | 401, 422 |
+| POST | `/lectores` | sí | 201 | 401, 422 |
+| GET | `/lectores/{lector_id}` | sí | 200 | 401, 404, 422 |
+| PUT | `/lectores/{lector_id}` | sí | 200 | 401, 404, 422 |
+| POST | `/prestamos` | sí | 201 | 401, 404, 409, 422 |
+| POST | `/prestamos/{prestamo_id}/devolucion` | sí | 200 | 401, 404, 409, 422 |
+| GET | `/prestamos` | sí | 200 | 401, 422 |
 
 **GET /** (y cualquier ruta que no esté en la tabla): no es de la API; sirve el front, los archivos de `frontend/`
 (`/` → `index.html`). Un archivo que no existe responde `404 {"detail": "Not Found"}`.
@@ -56,16 +63,18 @@ El encabezado `X-Total-Libros` dice cuántos libros hay en total con esos filtro
 sitio calcula cuántas páginas hay (`X-Total-Libros: 200` → 20 páginas de 10). El cuerpo sigue siendo solo la lista de
 libros: el total va en el encabezado para no cambiar la forma de la respuesta.
 Cada libro trae también `isbn`, `categoria` y `nivel_lectura`, que pueden ser `null` (por ejemplo, en un libro dado de alta
-desde el panel). `categoria` es una de: Narrativa, Fantasía, Ciencia ficción, Terror y misterio, Poesía, Teatro, Ensayo.
-`nivel_lectura` es una de: Secundaria, Preparatoria, Universidad. POST y PUT no reciben estos tres campos ni los cambian.
-→ `GET /libros?skip=0&limit=2` · `200 [{"id": 1, "nombre": "Pedro Páramo", "autor_id": 1, "editorial_id": 1, "isbn": "9788437502267", "categoria": "Narrativa", "nivel_lectura": "Preparatoria"}, {"id": 2, "nombre": "El llano en llamas", "autor_id": 1, "editorial_id": 1, "isbn": "9789681602079", "categoria": "Narrativa", "nivel_lectura": "Preparatoria"}]`
+desde el panel). `saga` y `numero_en_saga` dicen a qué saga pertenece y en qué lugar (`"Narnia"` y `3`); son `null` en los
+libros que no son de una saga, y siempre van juntos. `disponible` es `false` si el libro tiene un préstamo sin devolver;
+nunca dice quién lo tiene. `categoria` es una de: Narrativa, Fantasía, Ciencia ficción, Terror y misterio, Poesía, Teatro, Ensayo.
+`nivel_lectura` es una de: Secundaria, Preparatoria, Universidad. POST y PUT no reciben estos campos ni los cambian.
+→ `GET /libros?skip=0&limit=2` · `200 [{"id": 1, "nombre": "Pedro Páramo", "autor_id": 1, "editorial_id": 1, "isbn": "9788437502267", "categoria": "Narrativa", "nivel_lectura": "Preparatoria", "saga": null, "numero_en_saga": null, "disponible": true}, {"id": 2, "nombre": "El llano en llamas", "autor_id": 1, "editorial_id": 1, "isbn": "9789681602079", "categoria": "Narrativa", "nivel_lectura": "Preparatoria", "saga": null, "numero_en_saga": null, "disponible": false}]`
 - 422 `limit=0`: `{"type": "greater_than_equal", "loc": ["query", "limit"], "msg": "Input should be greater than or equal to 1", "input": "0", "ctx": {"ge": 1}}`
 - 422 `limit=101`: `{"type": "less_than_equal", "loc": ["query", "limit"], "msg": "Input should be less than or equal to 100", "input": "101", "ctx": {"le": 100}}`
 - 422 `skip=-1`: `{"type": "greater_than_equal", "loc": ["query", "skip"], "msg": "Input should be greater than or equal to 0", "input": "-1", "ctx": {"ge": 0}}`
 - 422 `autor_id=abc`: `{"type": "int_parsing", "loc": ["query", "autor_id"], "msg": "Input should be a valid integer, unable to parse string as an integer", "input": "abc"}`
 - 422 `titulo` de 201 caracteres: `{"type": "string_too_long", "loc": ["query", "titulo"], "msg": "String should have at most 200 characters", "input": "xxx…", "ctx": {"max_length": 200}}`
 
-**GET /libros/{libro_id}** → `200 {"id": 1, "nombre": "Pedro Páramo", "autor_id": 1, "editorial_id": 1, "isbn": "9788437502267", "categoria": "Narrativa", "nivel_lectura": "Preparatoria"}`
+**GET /libros/{libro_id}** → `200 {"id": 1, "nombre": "Pedro Páramo", "autor_id": 1, "editorial_id": 1, "isbn": "9788437502267", "categoria": "Narrativa", "nivel_lectura": "Preparatoria", "saga": null, "numero_en_saga": null, "disponible": true}`
 - 404 `{"detail": "No existe un libro con id 999999"}`
 - 422 si `libro_id` no es entero: `"type": "int_parsing", "loc": ["path", "libro_id"]` (el mismo `msg` que arriba)
 
@@ -86,7 +95,7 @@ Orden de revisión: 401 → 422 → 404 (`"No existe un libro con id 999999"`) �
 
 **DELETE /libros/{libro_id}** 🔒 → `204` sin cuerpo.
 - 404 `{"detail": "No existe un libro con id 999999"}` (se revisa antes que el 409)
-- 409 si el libro tiene préstamos: `{"detail": "El libro 3 tiene un 1 prestamos"}`. El texto es literal tal como lo arma
+- 409 si el libro tiene préstamos, aunque ya se hayan devuelto: `{"detail": "El libro 3 tiene un 1 prestamos"}`. El texto es literal tal como lo arma
   la API, con su redacción y sin acento: `"El libro {id} tiene un {n} prestamos"`.
 
 **POST /recomendaciones** 🔒: el Recomendador del mostrador (Gemini). Cuerpo JSON `{"gusto": str}`, de 3 a 300
@@ -126,6 +135,108 @@ queda el marcador.
 **El sitio** (`/`, `/index.html`, `/app.js` y `/estilos.css`) se sirve con `Cache-Control: no-cache`: el navegador
 puede guardar los archivos, pero antes de usarlos pregunta si cambiaron (con el `ETag`; si no cambiaron, recibe `304`).
 Así nadie se queda con un `app.js` viejo después de un cambio. Las portadas conservan su `max-age` de una semana.
+
+## Lectores y préstamos 🔒
+
+Todas estas rutas piden sesión de bibliotecaria; sin token responden el 401 de siempre, antes de revisar el cuerpo. En la
+API se llaman **lectores**; en la base, la tabla sigue siendo `usuarios` (y la columna, `usuario_id`).
+
+Las reglas viven en constantes de `app/prestamos.py`:
+
+| Constante | Valor | Qué es |
+|---|---|---|
+| `MAXIMO_LIBROS_SIN_DEVOLVER` | 2 | Libros que un lector puede tener a la vez. No necesita devolver el primero para llevarse el segundo |
+| `DIAS_DE_PRESTAMO` | 14 | El plazo. Siempre es el mismo: `POST /prestamos` no recibe fecha de entrega |
+| `DIAS_PARA_AVISAR` | 3 | Un préstamo está **por vencer** cuando le faltan de 0 a 3 días |
+| `LIBROS_PARA_SER_FRECUENTE` | 5 | Libros distintos devueltos para ser lector frecuente |
+| `INSIGNIAS_POR_LIBROS` | 1, 5, 10, 20 | "Primer paso", "Viajero de la Comarca", "Montaraz", "Poseedor del conocimiento" |
+
+**Un lector** (`LectorLeer`): `{"id": 7, "nombre": "Ángela Núñez", "edad": 15, "direccion": "Calle del Río 4", "grado": "Secundaria"}`.
+Al darlo de alta o editarlo: `nombre` de 1 a 100 caracteres y `direccion` de 1 a 200, ninguno solo espacios; `edad` de 1
+a 120; `grado` opcional (`null` o se omite), una de Secundaria, Preparatoria, Universidad.
+
+**Un préstamo** (`PrestamoLeer`):
+
+```json
+{"id": 12, "libro_id": 41, "libro_nombre": "El león, la bruja y el ropero", "lector_id": 7, "lector_nombre": "Ángela Núñez",
+ "fecha_inicio": "2026-12-26", "fecha_entrega": "2027-01-09", "fecha_devolucion": null,
+ "vencido": false, "dias_restantes": 14, "por_vencer": false,
+ "siguiente_de_la_saga": {"id": 42, "nombre": "El príncipe Caspian", "disponible": true}}
+```
+
+- `fecha_devolucion`: `null` mientras no se devuelva. Un libro sin devolver sigue prestado aunque haya pasado su entrega.
+- `vencido`: no se ha devuelto y ya pasó `fecha_entrega`. `dias_restantes`: días hasta la entrega (negativo si está
+  vencido, 0 si vence hoy). `por_vencer`: `dias_restantes` de 0 a 3. En un préstamo devuelto son `false`, `null` y `false`.
+- `siguiente_de_la_saga`: el primer libro de la misma saga, con `numero_en_saga` mayor, que el lector **no ha leído** (no
+  lo ha devuelto nunca) **ni tiene** ahora. `disponible` dice si alguien más lo tiene, sin decir quién. `null` si el libro
+  no es de una saga o si ya no queda ninguno. Lo calcula el código, no la IA.
+
+**GET /lectores**: parámetros `nombre` (hasta 100 caracteres, opcional), `skip` (≥ 0) y `limit` (1 a 100, por omisión 10).
+`nombre` busca lectores cuyo nombre **contiene** ese texto, sin distinguir mayúsculas ni acentos (igual que `titulo` en
+`GET /libros`); vacío o solo espacios es como no mandarlo. Ordena por nombre. El total con el filtro va en el encabezado
+`X-Total-Lectores`. Cada lector trae además `prestamos_activos` (cuántos libros tiene sin devolver) y `lector_frecuente`
+(5 o más libros distintos devueltos). Se calcula en la misma consulta: no hay una consulta por cada lector.
+→ `GET /lectores?nombre=angela` · `200 [{"id": 7, "nombre": "Ángela Núñez", "edad": 15, "direccion": "Calle del Río 4", "grado": "Secundaria", "prestamos_activos": 1, "lector_frecuente": false}]`
+- 422: `string_too_long` en `["query", "nombre"]`, y los mismos de `skip` y `limit` que en `GET /libros`
+
+**POST /lectores**: cuerpo JSON `{"nombre": str, "edad": int, "direccion": str, "grado": str | null}`. → `201` con el
+lector, incluido su `id`.
+- 422 `{"type": "literal_error", "loc": ["body", "grado"], "msg": "Input should be 'Secundaria', 'Preparatoria' or 'Universidad'", "input": "Kínder", "ctx": {"expected": "'Secundaria', 'Preparatoria' or 'Universidad'"}}`
+- 422 `value_error` con `"Value error, El nombre no puede ser solo espacios"` o `"Value error, La dirección no puede ser solo espacios"`
+- 422 `string_too_short` / `string_too_long` en `nombre` o `direccion`; `greater_than_equal` / `less_than_equal` en `edad`
+
+**PUT /lectores/{lector_id}**: reemplaza al lector completo; el cuerpo y las validaciones son las del POST. → `200` con el
+lector.
+- 404 `{"detail": "No existe un lector con id 999999"}`
+
+**GET /lectores/{lector_id}**: el lector con sus préstamos, sus insignias y su avance en las sagas.
+
+```json
+{"id": 7, "nombre": "Ángela Núñez", "edad": 15, "direccion": "Calle del Río 4", "grado": "Secundaria",
+ "prestamos_activos": 1, "lector_frecuente": false, "libros_leidos": 3,
+ "insignias": ["Primer paso", "Guardián de la saga: Ejemplo"],
+ "siguiente_insignia": {"nombre": "Viajero de la Comarca", "faltan": 2},
+ "sagas": [{"saga": "Ejemplo", "leidos": 2, "total": 2}, {"saga": "Narnia", "leidos": 1, "total": 7}],
+ "libros_que_tiene": [<PrestamoLeer>], "historial": [<PrestamoLeer>]}
+```
+
+- `libros_que_tiene`: los préstamos sin devolver, el que vence primero arriba. `historial`: los devueltos, el más reciente
+  primero.
+- `libros_leidos`: libros **distintos** ya devueltos (devolver dos veces el mismo cuenta uno).
+- `insignias`: primero las de libros leídos (1, 5, 10 y 20), después una por cada saga terminada, en orden alfabético:
+  `"Guardián de la saga: <saga>"`. Una saga está terminada cuando el lector devolvió todos sus libros que hay en el
+  catálogo; si se agrega otro libro a la saga, deja de estarlo hasta que lo lea. No hay tabla de insignias: se calculan.
+- `siguiente_insignia`: la próxima por libros leídos y cuántos libros le faltan; `null` si ya tiene las cuatro.
+- `sagas`: el avance en cada saga **empezada** (con al menos un libro devuelto), en orden alfabético. Tener un libro sin
+  devolver no la empieza.
+- 404 `{"detail": "No existe un lector con id 999999"}`
+
+**POST /prestamos**: cuerpo JSON `{"lector_id": int, "libro_id": int}`, los dos ≥ 1. Registra un préstamo desde hoy y por
+14 días. → `201` con el préstamo.
+Orden de revisión: 401 → 422 → 404 del lector → 404 del libro → 409 del libro → 409 del máximo.
+- 422 si se manda cualquier otro campo, por ejemplo la fecha de entrega: `{"type": "extra_forbidden", "loc": ["body", "fecha_entrega"], "msg": "Extra inputs are not permitted", "input": "2030-01-01"}`
+- 404 `{"detail": "No existe un lector con id 999999"}` · 404 `{"detail": "No existe un libro con id 999999"}`
+- 409 `{"detail": "El libro 41 ya está prestado"}` (no dice a quién)
+- 409 `{"detail": "Tranquilo, voraz lector: devuelve un tesoro al valle y podrás llevarte otro."}` (ya tiene 2 sin devolver)
+
+**POST /prestamos/{prestamo_id}/devolucion**: sin cuerpo. Anota la fecha de hoy como `fecha_devolucion` y el libro vuelve a
+estar disponible. → `200` con el préstamo.
+- 404 `{"detail": "No existe un préstamo con id 999999"}`
+- 409 `{"detail": "El préstamo 12 ya se devolvió"}`
+
+**GET /prestamos**: los préstamos **sin devolver**, el que vence primero arriba. Parámetros: `vencidos` y `por_vencer`
+(booleanos, por omisión `false`), `skip` y `limit` (como en `GET /libros`). `vencidos=true` deja solo los vencidos;
+`por_vencer=true`, solo los que vencen en 0 a 3 días; con los dos, salen ambos grupos. El total con el filtro va en el
+encabezado `X-Total-Prestamos`.
+- 422 `{"type": "bool_parsing", "loc": ["query", "vencidos"], "msg": "Input should be a valid boolean, unable to interpret input", "input": "quizas"}`
+
+**Peticiones simultáneas.** Dos peticiones a la vez no pueden saltarse las reglas: un préstamo o una devolución bloquean
+primero al lector y luego al libro (`SELECT … FOR UPDATE`, siempre en ese orden), y cuentan después de tener los dos
+candados. Además, la base no permite dos préstamos sin devolver del mismo libro (índice único parcial
+`uq_prestamos_libro_sin_devolver`). De dos devoluciones simultáneas del mismo préstamo, una responde 200 y la otra 409.
+
+**Privacidad.** Los datos de los lectores solo salen por estas rutas, con sesión. `GET /libros` dice si un libro está
+disponible, nunca quién lo tiene, y a Gemini (el chat y el recomendador) nunca se le manda ningún dato de los lectores.
 
 *Ejemplos tomados de respuestas reales de la API sobre la base de pruebas sembrada. /openapi.json solo declara 200/201/204
 y 422; los errores 400, 401, 404 y 409 salen del código (`app/api.py` y `app/seguridad.py`).*

@@ -3,7 +3,8 @@
 API de una biblioteca, hecha en el curso de Programación Orientada a Objetos de Instituto
 Inadaptados. Lleva el catálogo de libros con sus autores y editoriales: 200 clásicos de secundaria a
 universidad, cada uno con ISBN de una edición en español, categoría, nivel de lectura y portada. Cualquiera
-puede consultar el catálogo; para agregar, cambiar o borrar libros hay que iniciar sesión como bibliotecaria.
+puede consultar el catálogo y ver si un libro está disponible; para agregar, cambiar o borrar libros, y para
+llevar los lectores y sus préstamos, hay que iniciar sesión como bibliotecaria.
 
 Está hecha con FastAPI, SQLAlchemy 2, Alembic, PostgreSQL y pytest. El sitio web (catálogo público
 y panel de la bibliotecaria) es HTML, CSS y JavaScript sin build, y lo sirve la misma API en `/`.
@@ -14,16 +15,37 @@ y panel de la bibliotecaria) es HTML, CSS y JavaScript sin build, y lo sirve la 
 | `GET` | `/autores` | no | Todos los autores (`id` y `nombre`), en orden alfabético |
 | `GET` | `/editoriales` | no | Todas las editoriales (`id` y `nombre`), en orden alfabético |
 | `POST` | `/login` | no | Recibe `username` (correo) y `password`; devuelve un `access_token` |
-| `GET` | `/libros` | no | Lista libros por id, con `isbn`, `categoria` y `nivel_lectura`. Acepta `autor_id`, `titulo` (búsqueda parcial, sin distinguir mayúsculas ni acentos), `skip` (≥ 0) y `limit` (1 a 100, por omisión 10). El total va en el encabezado `X-Total-Libros` |
+| `GET` | `/libros` | no | Lista libros por id, con `isbn`, `categoria`, `nivel_lectura`, `saga`, `numero_en_saga` y si está `disponible` (sin decir quién lo tiene). Acepta `autor_id`, `titulo` (búsqueda parcial, sin distinguir mayúsculas ni acentos), `skip` (≥ 0) y `limit` (1 a 100, por omisión 10). El total va en el encabezado `X-Total-Libros` |
 | `GET` | `/libros/{id}` | no | Un libro, o 404 si no existe |
 | `POST` | `/libros` | sí | Crea un libro |
 | `PUT` | `/libros/{id}` | sí | Reemplaza un libro |
 | `DELETE` | `/libros/{id}` | sí | Borra un libro, salvo que tenga préstamos (409) |
 | `GET` | `/portadas/{isbn}` | no | La portada (JPEG) de un libro del catálogo, desde Open Library y guardada en caché; 404 si no hay |
 | `POST` | `/recomendaciones` | sí | Recibe `{"gusto": "..."}` y recomienda hasta 3 libros del catálogo con Gemini, cada uno con su motivo |
+| `GET` | `/lectores` | sí | Busca lectores por `nombre` (parcial, sin distinguir mayúsculas ni acentos), con `skip` y `limit`; cada uno trae `prestamos_activos` y `lector_frecuente`. El total va en `X-Total-Lectores` |
+| `POST` | `/lectores` | sí | Da de alta un lector: `nombre`, `edad`, `direccion` y `grado` opcional (Secundaria, Preparatoria o Universidad) |
+| `GET` | `/lectores/{id}` | sí | Un lector con los libros que tiene, su historial, sus insignias y su avance en cada saga |
+| `PUT` | `/lectores/{id}` | sí | Reemplaza los datos de un lector |
+| `POST` | `/prestamos` | sí | Presta un libro por 14 días: `{"lector_id": …, "libro_id": …}`. 409 si ya está prestado o si el lector ya tiene 2 |
+| `POST` | `/prestamos/{id}/devolucion` | sí | Registra la devolución; 409 si ya se había devuelto |
+| `GET` | `/prestamos` | sí | Los préstamos sin devolver, el que vence primero arriba. Filtros `vencidos=true` y `por_vencer=true` (vence en 3 días o menos). El total va en `X-Total-Prestamos` |
 
 El token se manda en el encabezado `Authorization: Bearer <access_token>`. Lo que recibe y devuelve cada ruta,
 con todos sus errores, está en [docs/contrato-api.md](docs/contrato-api.md).
+
+## Lectores y préstamos
+
+- Cada lector puede tener **2 libros** sin devolver a la vez, y cada préstamo dura **14 días**. Los dos números son
+  constantes de `backend/app/prestamos.py` (`MAXIMO_LIBROS_SIN_DEVOLVER` y `DIAS_DE_PRESTAMO`).
+- Un libro sin devolver sigue prestado aunque haya pasado su fecha de entrega: entonces está **vencido**. Cada préstamo
+  activo dice cuántos días le quedan (`dias_restantes`) y si está **por vencer** (faltan de 0 a 3 días).
+- **Sagas**: un libro puede tener `saga` y `numero_en_saga`. Cada préstamo sugiere el siguiente libro de la saga que el
+  lector no ha leído ni tiene, y si está disponible.
+- **Insignias**, según los libros distintos que el lector ya devolvió: 1 «Primer paso», 5 «Viajero de la Comarca», 10
+  «Montaraz» y 20 «Poseedor del conocimiento», más «Guardián de la saga: …» por cada saga que haya leído completa. Desde 5
+  libros es **lector frecuente**.
+- Dos peticiones al mismo tiempo no pueden prestar el mismo libro dos veces ni pasar a un lector de su máximo.
+- Los datos de los lectores solo salen por estas rutas, con sesión. Gemini nunca los recibe.
 
 ## Requisitos
 

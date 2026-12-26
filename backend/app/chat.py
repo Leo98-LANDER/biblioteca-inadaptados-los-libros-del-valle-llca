@@ -104,22 +104,27 @@ def _guardar(correo: str, conversacion_id: str, pregunta: str, respuesta: str) -
 # ---------- El catálogo ----------
 
 def describir_catalogo(sesion: Session) -> str:
-    """Una línea por libro, con su disponibilidad de hoy. No incluye quién tiene cada libro."""
+    """Una línea por libro, con su disponibilidad de hoy.
+
+    Nunca incluye quién tiene un libro ni ningún otro dato de los lectores: solo se consultan libro_id y fecha_entrega.
+    """
     hoy = date.today()
-    # La tabla no registra devoluciones: un libro cuenta como prestado hasta su fecha de entrega.
-    prestados = {
-        prestamo.libro_id: prestamo.fecha_entrega
-        for prestamo in sesion.query(Prestamo)
-        .filter(Prestamo.fecha_inicio <= hoy, Prestamo.fecha_entrega >= hoy)
-        .order_by(Prestamo.fecha_entrega)
-    }
+    # Un libro está prestado mientras no se devuelva, aunque ya haya pasado su fecha de entrega.
+    prestados = dict(
+        sesion.query(Prestamo.libro_id, Prestamo.fecha_entrega).filter(Prestamo.fecha_devolucion.is_(None)).all()
+    )
     lineas = []
     for libro in (
         sesion.query(Libro)
         .options(joinedload(Libro.autor), joinedload(Libro.editorial))
         .order_by(Libro.id)
     ):
-        estado = f"prestado hasta {prestados[libro.id].isoformat()}" if libro.id in prestados else "disponible"
+        if libro.id not in prestados:
+            estado = "disponible"
+        elif prestados[libro.id] >= hoy:
+            estado = f"prestado hasta {prestados[libro.id].isoformat()}"
+        else:
+            estado = f"prestado; debía volver el {prestados[libro.id].isoformat()}"
         lineas.append(" | ".join([
             libro.nombre, libro.autor.nombre, libro.editorial.nombre,
             libro.categoria or "sin categoría", libro.nivel_lectura or "sin nivel", estado,

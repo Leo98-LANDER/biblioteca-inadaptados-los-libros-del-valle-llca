@@ -116,14 +116,18 @@ def test_nadie_puede_seguir_la_conversacion_de_otra_persona():
 
 def test_el_catalogo_dice_que_esta_prestado_sin_decir_a_quien(sesion_de_prueba):
     hoy = date.today()
-    prestado, vencido, libre = sesion_de_prueba.query(Libro).order_by(Libro.id).limit(3).all()
-    lector = Usuario(nombre="Lectora Privada", edad=30, direccion="Calle 1")
+    prestado, vencido, devuelto, libre = sesion_de_prueba.query(Libro).order_by(Libro.id).limit(4).all()
+    lector = Usuario(nombre="Lectora Privada", edad=30, direccion="Calle Secreta 1", grado="Universidad")
     sesion_de_prueba.add(lector)
     sesion_de_prueba.flush()
-    ayer, manana = hoy - timedelta(days=1), hoy + timedelta(days=1)
+    hace_20, ayer, manana = hoy - timedelta(days=20), hoy - timedelta(days=1), hoy + timedelta(days=1)
     sesion_de_prueba.add_all([
         Prestamo(usuario_id=lector.id, libro_id=prestado.id, fecha_inicio=hoy, fecha_entrega=manana),
-        Prestamo(usuario_id=lector.id, libro_id=vencido.id, fecha_inicio=ayer, fecha_entrega=ayer),
+        # Ya pasó su fecha de entrega, pero no se ha devuelto: sigue prestado.
+        Prestamo(usuario_id=lector.id, libro_id=vencido.id, fecha_inicio=hace_20, fecha_entrega=ayer),
+        # Se devolvió: está disponible aunque su fecha de entrega todavía no llegue.
+        Prestamo(usuario_id=lector.id, libro_id=devuelto.id, fecha_inicio=ayer, fecha_entrega=manana,
+                 fecha_devolucion=hoy),
     ])
     sesion_de_prueba.flush()
 
@@ -132,8 +136,11 @@ def test_el_catalogo_dice_que_esta_prestado_sin_decir_a_quien(sesion_de_prueba):
 
     assert len(lineas) == sesion_de_prueba.query(Libro).count()
     assert lineas[0].startswith(prestado.nombre) and lineas[0].endswith(f"prestado hasta {manana.isoformat()}")
-    assert lineas[1].endswith("disponible") and lineas[2].endswith("disponible")
-    assert "Lectora Privada" not in catalogo
+    assert lineas[1].startswith(vencido.nombre) and lineas[1].endswith(f"prestado; debía volver el {ayer.isoformat()}")
+    assert lineas[2].startswith(devuelto.nombre) and lineas[2].endswith("disponible")
+    assert lineas[3].startswith(libre.nombre) and lineas[3].endswith("disponible")
+    # Nada del lector llega a Gemini: ni su nombre, ni su dirección, ni su grado.
+    assert "Lectora Privada" not in catalogo and "Calle Secreta" not in catalogo
 
 
 def test_manda_a_gemini_la_conversacion_las_reglas_y_el_catalogo(enviar, gemini):
