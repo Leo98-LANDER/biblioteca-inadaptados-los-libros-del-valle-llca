@@ -1,0 +1,177 @@
+"""El chat del mostrador. Gemini es siempre falso: ninguna prueba sale a internet."""
+from datetime import date, timedelta
+
+import httpx2
+import pytest
+from google.genai import errors as errores_de_gemini
+from pydantic import SecretStr
+
+from app import chat
+from app.api import app
+from app.config import obtener_configuracion
+from app.modelos import Libro, Prestamo, Usuario
+
+CLAVE_FALSA = "clave-falsa-de-prueba-123"
+
+
+@pytest.fixture(autouse=True)
+def sin_conversaciones():
+    chat._conversaciones.clear()
+    yield
+    chat._conversaciones.clear()
+
+
+@pytest.fixture
+def recibido(cliente):
+    """Pone un conversador falso y devuelve la lista de lo que fue recibiendo."""
+    llamadas = []
+
+    def conversar_falso(mensajes, catalogo):
+        llamadas.append((mensajes, catalogo))
+        return f"respuesta {len(llamadas)}"
+
+    app.dependency_overrides[chat.obtener_conversador] = lambda: conversar_falso
+    return llamadas
+
+
+@pytest.fixture
+def enviar(cliente, encabezado_con_token):
+    def _enviar(mensaje, conversacion_id=None):
+        cuerpo = {"mensaje": mensaje, "conversacion_id": conversacion_id}
+        return cliente.post("/chat", json=cuerpo, headers=encabezado_con_token)
+
+    return _enviar
+
+
+@pytest.fixture
+def gemini(monkeypatch):
+    """gemini(resultado) pone un genai.Client falso; devuelve lo que se le mandó."""
+    copia = obtener_configuracion().model_copy(update={"gemini_api_key": SecretStr(CLAVE_FALSA)})
+    monkeypatch.setattr(chat, "obtener_configuracion", lambda: copia)
+    enviado = {}
+
+    def poner(resultado):
+        class ClienteFalso:
+            def __init__(self, **kwargs):
+                self.models = self
+
+            def generate_content(self, **kwargs):
+                enviado.update(kwargs)
+                if isinstance(resultado, Exception):
+                    raise resultado
+                return type("Respuesta", (), {"text": resultado})()
+
+        monkeypatch.setattr(chat.genai, "Client", ClienteFalso)
+        return enviado
+
+    return poner
+
+
+def test_sin_token_responde_401(cliente):
+    assert cliente.post("/chat", json={"mensaje": "hola"}).status_code == 401
+
+
+@pytest.mark.parametrize("mensaje", ["", "   ", "x" * 501])
+def test_mensaje_vacio_o_muy_largo_responde_422(enviar, recibido, mensaje):
+    assert enviar(mensaje).status_code == 422
+    assert recibido == []
+
+
+def test_recuerda_los_mensajes_anteriores(enviar, recibido):
+    primera = enviar("¿tienes algo de Rulfo?").json()
+    segunda = enviar("¿y el más corto?", primera["conversacion_id"]).json()
+
+    assert segunda["conversacion_id"] == primera["conversacion_id"]
+    assert recibido[1][0] == [
+        ("user", "¿tienes algo de Rulfo?"), ("model", "respuesta 1"), ("user", "¿y el más corto?"),
+    ]
+
+
+def test_tras_30_minutos_sin_actividad_empieza_de_cero(enviar, recibido):
+    viejo = enviar("hola").json()["conversacion_id"]
+    for conversacion in chat._conversaciones.values():
+        conversacion["ultimo"] -= chat.SEGUNDOS_DE_INACTIVIDAD + 1
+
+    assert enviar("sigo aquí", viejo).json()["conversacion_id"] != viejo
+    assert recibido[1][0] == [("user", "sigo aquí")]
+
+
+def test_solo_recuerda_los_ultimos_20_mensajes(enviar, recibido):
+    conversacion_id = None
+    for numero in range(15):
+        conversacion_id = enviar(f"mensaje {numero}", conversacion_id).json()["conversacion_id"]
+
+    assert len(recibido[-1][0]) == chat.MAXIMO_MENSAJES + 1
+    assert recibido[-1][0][0] == ("user", "mensaje 4")
+
+
+def test_nadie_puede_seguir_la_conversacion_de_otra_persona():
+    chat._guardar("ximena@inadaptados.mx", "abc", "secreto", "ok")
+
+    conversacion_id, historial = chat._abrir("otra@inadaptados.mx", "abc")
+
+    assert conversacion_id != "abc"
+    assert historial == []
+
+
+def test_el_catalogo_dice_que_esta_prestado_sin_decir_a_quien(sesion_de_prueba):
+    hoy = date.today()
+    prestado, vencido, libre = sesion_de_prueba.query(Libro).order_by(Libro.id).limit(3).all()
+    lector = Usuario(nombre="Lectora Privada", edad=30, direccion="Calle 1")
+    sesion_de_prueba.add(lector)
+    sesion_de_prueba.flush()
+    ayer, manana = hoy - timedelta(days=1), hoy + timedelta(days=1)
+    sesion_de_prueba.add_all([
+        Prestamo(usuario_id=lector.id, libro_id=prestado.id, fecha_inicio=hoy, fecha_entrega=manana),
+        Prestamo(usuario_id=lector.id, libro_id=vencido.id, fecha_inicio=ayer, fecha_entrega=ayer),
+    ])
+    sesion_de_prueba.flush()
+
+    catalogo = chat.describir_catalogo(sesion_de_prueba)
+    lineas = catalogo.splitlines()
+
+    assert len(lineas) == sesion_de_prueba.query(Libro).count()
+    assert lineas[0].startswith(prestado.nombre) and lineas[0].endswith(f"prestado hasta {manana.isoformat()}")
+    assert lineas[1].endswith("disponible") and lineas[2].endswith("disponible")
+    assert "Lectora Privada" not in catalogo
+
+
+def test_manda_a_gemini_la_conversacion_las_reglas_y_el_catalogo(enviar, gemini):
+    enviado = gemini("Sí, tenemos Pedro Páramo.")
+
+    respuesta = enviar("¿tienes Pedro Páramo?")
+
+    assert respuesta.status_code == 200
+    assert respuesta.json()["respuesta"] == "Sí, tenemos Pedro Páramo."
+    instrucciones = enviado["config"].system_instruction
+    assert chat.INSTRUCCIONES in instrucciones and "Pedro Páramo | Juan Rulfo" in instrucciones
+    assert [(c.role, c.parts[0].text) for c in enviado["contents"]] == [("user", "¿tienes Pedro Páramo?")]
+
+
+def test_si_gemini_bloquea_la_respuesta_contesta_algo_util(enviar, gemini):
+    gemini(None)
+
+    assert enviar("algo").json()["respuesta"] == chat.RESPUESTA_BLOQUEADA
+
+
+@pytest.mark.parametrize("falla, codigo", [
+    (errores_de_gemini.ClientError(429, {"error": {"code": 429, "message": CLAVE_FALSA, "status": "X"}}), 429),
+    (errores_de_gemini.ServerError(503, {"error": {"code": 503, "message": "x", "status": "X"}}), 502),
+    (httpx2.ReadTimeout("tardó"), 504),
+    (httpx2.ConnectError("sin red"), 502),
+])
+def test_las_fallas_se_traducen_no_se_guardan_y_no_muestran_la_clave(enviar, gemini, caplog, falla, codigo):
+    gemini(falla)
+
+    respuesta = enviar("hola")
+
+    assert respuesta.status_code == codigo
+    assert chat._conversaciones == {}
+    assert CLAVE_FALSA not in caplog.text + respuesta.text
+
+
+def test_sin_api_key_responde_503(enviar, monkeypatch):
+    copia = obtener_configuracion().model_copy(update={"gemini_api_key": None})
+    monkeypatch.setattr(chat, "obtener_configuracion", lambda: copia)
+
+    assert enviar("hola").status_code == 503

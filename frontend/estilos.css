@@ -206,6 +206,23 @@ td.acciones-fila { padding: 8px 16px; }
 .recomendacion-motivo { margin: 4px 0 0; font-size: 15px; line-height: 1.5; color: var(--tinta-suave); }
 .recomendaciones-vacio { margin: 0; padding: 14px 18px; border: 2px dashed var(--borde-punteado); border-radius: 10px; color: var(--tinta-suave); }
 
+/* Chat del mostrador */
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.con-chat .pie-interior { padding-bottom: 92px; } /* deja lugar para que el botón no tape nada al final */
+.chat-abrir { position: fixed; right: 24px; bottom: 24px; z-index: 5; box-shadow: 0 8px 24px rgba(20, 26, 60, 0.3); }
+.chat-ventana { position: fixed; right: 24px; bottom: 24px; z-index: 5; width: 400px; height: min(600px, calc(100dvh - 48px)); display: flex; flex-direction: column; overflow: hidden; background: #fff; border: 1px solid var(--borde); border-radius: 16px; box-shadow: 0 24px 60px rgba(20, 26, 60, 0.35); }
+.chat-cabeza { display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 18px; background: var(--tinta); color: #fff; }
+.chat-cabeza h2 { flex: 1; margin: 0; font-size: 18px; font-weight: 800; }
+.chat-nueva { min-height: 44px; padding: 0 10px; background: transparent; border: 0; color: #fff; font-size: 14px; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.chat-mensajes { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--fondo); }
+.chat-mensajes:focus-visible { outline-offset: -3px; }
+.chat-mensaje { max-width: 88%; margin: 0; padding: 10px 14px; border-radius: 12px; font-size: 16px; font-weight: 500; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.chat-mensaje.de-ia { align-self: flex-start; background: #fff; border: 1px solid var(--borde); }
+.chat-mensaje.de-persona { align-self: flex-end; background: var(--tinta); color: #fff; }
+.chat-aviso { margin: 0; text-align: center; font-size: 14px; color: var(--tinta-suave); }
+.chat-form { display: flex; align-items: flex-end; gap: 8px; padding: 12px; border-top: 1px solid var(--borde); }
+.chat-texto { flex: 1; min-height: 64px; padding: 8px 12px; line-height: 1.5; resize: none; font-family: inherit; }
+
 /* Confirmación de baja */
 .velo { position: fixed; inset: 0; background: rgba(38, 51, 108, 0.6); display: flex; align-items: flex-start; justify-content: center; padding: 160px 16px 16px; z-index: 10; overflow-y: auto; }
 .dialogo { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 14px; padding: 28px; background: #fff; border-radius: 16px; box-shadow: 0 24px 60px rgba(20, 26, 60, 0.35); }
@@ -227,4 +244,6 @@ td.acciones-fila { padding: 8px 16px; }
   .portada-imagen { object-fit: contain; background: var(--tinta); }
   .libro-titulo { font-size: 34px; }
   .velo { padding-top: 64px; }
+  .chat-abrir { right: 16px; bottom: 16px; }
+  .chat-ventana { inset: 0; width: auto; height: auto; border: 0; border-radius: 0; }
 }

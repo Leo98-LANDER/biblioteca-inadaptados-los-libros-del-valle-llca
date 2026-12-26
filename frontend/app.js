@@ -9,6 +9,8 @@ const MENSAJE_400_AUTOR = "Ese autor ya no existe: alguien lo dio de baja mientr
 const MENSAJE_400_EDITORIAL = "Esa editorial ya no existe: alguien la dio de baja mientras editabas. Actualizamos la lista; elige otra.";
 const FORMULARIO_VACIO = { id: null, nombre: "", autor_id: "", editorial_id: "" };
 
+const chat_vacio = () => ({ abierto: false, conversacion_id: null, mensajes: [], borrador: "", pensando: false, error: "" });
+
 const estado = {
   autores: [],
   editoriales: [],
@@ -19,6 +21,7 @@ const estado = {
   panel: { libros: [], cargando: true, error: false, formulario: { ...FORMULARIO_VACIO }, errores: {}, aviso_formulario: "", aviso: "", alerta: null, confirmar: null, guardando: false },
   // resultados: null = todavía no se ha pedido nada; [] = la API no encontró libros.
   recomendador: { gusto: "", pensando: false, resultados: null, error: "" },
+  chat: chat_vacio(),
 };
 
 const contenido = document.getElementById("contenido");
@@ -56,6 +59,8 @@ function obtener_token() {
 function guardar_token(token) {
   try { token ? sessionStorage.setItem(CLAVE_TOKEN, token) : sessionStorage.removeItem(CLAVE_TOKEN); } catch { /* sin almacenamiento: la sesión dura lo que la página */ }
   token_en_memoria = token;
+  estado.chat = chat_vacio();  // cada sesión empieza con el chat limpio
+  pintar_chat();
 }
 let token_en_memoria = obtener_token();
 const hay_sesion = () => !!token_en_memoria;
@@ -681,6 +686,103 @@ async function pedir_recomendaciones(evento) {
   pintar_recomendador();
 }
 
+// ---------- chat del mostrador ----------
+
+// La ventana vive fuera de <main>: la conversación sigue abierta al cambiar de pantalla. El historial que
+// lee la IA lo guarda la API (POST /chat); aquí solo está lo que se ve.
+const MAXIMO_MENSAJE_CHAT = 500;
+const caja_chat = document.getElementById("chat");
+const icono_chat = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l2-3.2A8 8 0 1 1 21 12z"/></svg>';
+
+// Gemini a veces responde con Markdown. Primero se escapa todo y luego solo se traducen negritas y viñetas.
+const html_mensaje = texto => escapar(texto.trim())
+  .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+  .replace(/^\s*[*-]\s+/gm, "• ");
+
+// Se muestra solo con sesión: la API la exige, igual que al recomendador.
+function pintar_chat() {
+  caja_chat.hidden = !hay_sesion();
+  document.body.classList.toggle("con-chat", hay_sesion());
+  if (!hay_sesion()) { caja_chat.innerHTML = ""; return; }
+  if (!estado.chat.abierto) {
+    caja_chat.innerHTML = `<button class="boton boton-primario chat-abrir" type="button" data-accion="abrir-chat">${icono_chat}Asistente</button>`;
+    return;
+  }
+  caja_chat.innerHTML = `<section class="chat-ventana" role="dialog" aria-labelledby="titulo-chat">
+    <div class="chat-cabeza">
+      <h2 id="titulo-chat">Asistente</h2>
+      <button class="chat-nueva" type="button" data-accion="nueva-conversacion">Empezar de nuevo</button>
+      <button class="boton-cerrar" type="button" data-accion="cerrar-chat" aria-label="Cerrar el asistente">×</button>
+    </div>
+    <div class="chat-mensajes" id="chat-mensajes" role="log" aria-live="polite" tabindex="0" aria-label="Conversación"></div>
+    <form class="chat-form" id="form-chat" novalidate>
+      <label class="solo-lector" for="chat-texto">Tu mensaje</label>
+      <textarea class="control chat-texto" id="chat-texto" rows="2" maxlength="${MAXIMO_MENSAJE_CHAT}" placeholder="¿Tenemos algo de Rulfo?">${escapar(estado.chat.borrador)}</textarea>
+      <button class="boton boton-primario" type="submit" id="chat-enviar">Enviar</button>
+    </form></section>`;
+  pintar_mensajes_chat();
+}
+
+// Repinta solo los mensajes: así no se pierde el foco ni lo que se esté escribiendo.
+function pintar_mensajes_chat() {
+  const lista = document.getElementById("chat-mensajes");
+  if (!lista) return;
+  const ch = estado.chat;
+  lista.innerHTML = `
+    <p class="chat-mensaje de-ia">Hola. Pregúntame por los libros de la biblioteca: qué tenemos, qué está disponible o qué recomendar.</p>
+    ${ch.mensajes.map(m => m.de === "aviso"
+      ? `<p class="chat-aviso">${escapar(m.texto)}</p>`
+      : `<p class="chat-mensaje de-${m.de}"><span class="solo-lector">${m.de === "ia" ? "Asistente:" : "Tú:"} </span>${m.de === "ia" ? html_mensaje(m.texto) : escapar(m.texto)}</p>`).join("")}
+    ${ch.pensando ? '<p class="chat-mensaje de-ia">Pensando…</p>' : ""}
+    ${ch.error ? `<div class="error-formulario" role="alert">${escapar(ch.error)}</div>` : ""}`;
+  document.getElementById("chat-enviar").disabled = ch.pensando;
+  lista.scrollTop = lista.scrollHeight;
+}
+
+function abrir_chat(abierto) {
+  estado.chat.abierto = abierto;
+  pintar_chat();
+  (abierto ? document.getElementById("chat-texto") : caja_chat.querySelector(".chat-abrir")).focus();
+}
+
+async function enviar_mensaje_chat(evento) {
+  evento.preventDefault();
+  const ch = estado.chat;
+  const texto = ch.borrador.trim();
+  if (ch.pensando || !texto) return;
+  const caja_texto = document.getElementById("chat-texto");
+  ch.mensajes.push({ de: "persona", texto });
+  ch.borrador = ""; caja_texto.value = "";
+  ch.error = ""; ch.pensando = true;
+  pintar_mensajes_chat();
+  let r = null;
+  try {
+    r = await pedir("POST", "/chat", { json: { mensaje: texto, conversacion_id: ch.conversacion_id }, con_token: true });
+  } catch { /* sin conexión: r se queda en null */ }
+  if (estado.chat !== ch) return;  // se empezó otra conversación o se cerró la sesión mientras tanto
+  ch.pensando = false;
+  if (r?.codigo === 200) {
+    // Si la API devuelve otro id, la conversación anterior venció y la IA ya no recuerda lo de arriba.
+    if (ch.conversacion_id && r.datos.conversacion_id !== ch.conversacion_id) {
+      ch.mensajes.splice(-1, 0, { de: "aviso", texto: "La conversación anterior venció. Empezamos una nueva." });
+    }
+    ch.conversacion_id = r.datos.conversacion_id;
+    ch.mensajes.push({ de: "ia", texto: r.datos.respuesta });
+  } else {
+    // La API no guardó este mensaje: vuelve al cuadro para reintentar, si no se está escribiendo otro.
+    ch.mensajes.pop();
+    if (!ch.borrador) {
+      ch.borrador = texto;
+      const caja_actual = document.getElementById("chat-texto");
+      if (caja_actual) caja_actual.value = texto;
+    }
+    ch.error = !r ? "La biblioteca no responde. Revisa tu conexión e inténtalo otra vez."
+      : typeof r.datos?.detail === "string" ? r.datos.detail  // 429, 502, 503, 504: el mensaje de la API
+      : "No se pudo enviar el mensaje. Inténtalo otra vez.";
+  }
+  pintar_mensajes_chat();
+}
+
 // ---------- eventos ----------
 
 document.addEventListener("click", evento => {
@@ -716,6 +818,9 @@ document.addEventListener("click", evento => {
   if (accion === "cerrar-avisos") { p.aviso = ""; p.alerta = null; pintar_panel(); }
   if (accion === "cancelar-baja") cerrar_dialogo();
   if (accion === "confirmar-baja") confirmar_baja();
+  if (accion === "abrir-chat") abrir_chat(true);
+  if (accion === "cerrar-chat") abrir_chat(false);
+  if (accion === "nueva-conversacion") { estado.chat = chat_vacio(); abrir_chat(true); }
 });
 
 document.addEventListener("change", evento => {
@@ -731,6 +836,7 @@ document.addEventListener("change", evento => {
 document.addEventListener("input", evento => {
   // El gusto se guarda al escribir: si el panel se repinta, el texto no se pierde.
   if (evento.target.id === "gusto") { estado.recomendador.gusto = evento.target.value; return; }
+  if (evento.target.id === "chat-texto") { estado.chat.borrador = evento.target.value; return; }
   const campos = { "f-nombre": "nombre", "f-autor": "autor", "f-editorial": "editorial" };
   const campo = campos[evento.target.id];
   if (!campo || !estado.panel.errores[campo]) return;
@@ -743,13 +849,21 @@ document.addEventListener("submit", evento => {
   if (evento.target.id === "form-login") entrar(evento);
   if (evento.target.id === "form-libro") guardar_libro(evento);
   if (evento.target.id === "form-recomendador") pedir_recomendaciones(evento);
+  if (evento.target.id === "form-chat") enviar_mensaje_chat(evento);
 });
 
 document.addEventListener("keydown", evento => {
   if (evento.key === "Escape" && estado.panel.confirmar) cerrar_dialogo();
+  else if (evento.key === "Escape" && caja_chat.contains(evento.target) && estado.chat.abierto) abrir_chat(false);
+  // Enter envía; Shift+Enter hace un renglón nuevo.
+  if (evento.key === "Enter" && evento.target.id === "chat-texto" && !evento.shiftKey && !evento.isComposing) {
+    evento.preventDefault();
+    evento.target.form.requestSubmit();
+  }
 });
 
 document.getElementById("cerrar-sesion").addEventListener("click", cerrar_sesion);
 window.addEventListener("hashchange", navegar);
+pintar_chat();
 navegar();
 }
