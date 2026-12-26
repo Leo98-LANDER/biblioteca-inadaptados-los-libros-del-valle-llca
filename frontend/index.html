@@ -6,8 +6,19 @@
 <title>Biblioteca Inadaptados</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700;800&family=Source+Code+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Almendra:wght@400;700&family=Source+Code+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="color-scheme" content="light dark">
+<script>
+// Antes de pintar: el modo que se eligió la última vez o, si no se ha elegido, el del dispositivo.
+(() => {
+  let tema = null;
+  try { tema = localStorage.getItem("biblioteca_tema"); } catch { /* sin almacenamiento */ }
+  if (tema !== "dia" && tema !== "noche") tema = matchMedia("(prefers-color-scheme: light)").matches ? "dia" : "noche";
+  document.documentElement.dataset.tema = tema;
+})();
+</script>
 <link rel="stylesheet" href="estilos.css">
+<script src="rivendell.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -17,33 +28,39 @@
   <div class="cabecera-interior">
     <a class="marca" href="#catalogo" aria-label="Biblioteca Inadaptados, ir al catálogo">
       <span class="marca-icono" aria-hidden="true">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#26336c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19.5A2 2 0 0 1 6 18h13"/><path d="M9 7h6"/></svg>
+        <svg width="34" height="34" viewBox="0 0 24 24"><path d="M12 1 14.4 9.6 23 12 14.4 14.4 12 23 9.6 14.4 1 12 9.6 9.6Z" fill="currentColor"/></svg>
       </span>
       <span class="marca-texto">
-        <span class="marca-sobre">BIBLIOTECA</span>
+        <span class="marca-sobre">Biblioteca</span>
         <span class="marca-nombre">Inadaptados</span>
       </span>
     </a>
     <nav class="nav" aria-label="Principal">
       <a class="nav-enlace" id="nav-catalogo" href="#catalogo">Catálogo</a>
-      <a class="nav-enlace" id="nav-panel" href="#panel" hidden>Panel</a>
+      <a class="nav-enlace" id="nav-panel" href="#panel" hidden>El Concilio</a>
+      <button class="boton-tema" id="cambiar-tema" type="button"></button>
       <button class="boton-cerrar-sesion" id="cerrar-sesion" type="button" hidden>Cerrar sesión</button>
       <a class="boton-iniciar-sesion" id="nav-iniciar-sesion" href="#iniciar-sesion">Iniciar sesión</a>
     </nav>
   </div>
 </header>
 
+<section class="valle" id="valle" aria-label="Portada" hidden></section>
+
 <main id="contenido" class="contenido" tabindex="-1"></main>
 
 <footer class="pie">
   <div class="pie-interior">
     <span>Biblioteca Inadaptados</span>
+    <span id="pie-elfico"></span>
     <span>Catálogo abierto · sin cuenta</span>
   </div>
 </footer>
 
 </div>
 <div id="chat" hidden></div>
+<div class="aviso-secreto" id="aviso-secreto" role="status"></div>
+<dialog class="dialogo premio" id="premio" aria-labelledby="premio-titulo"></dialog>
 <div id="capa-modal"></div>
 </body>
 </html>

@@ -49,10 +49,10 @@ function activar_portadas() {
   });
 }
 
-const icono_error = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b3261e" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>';
-const icono_libro_abierto = '<svg aria-hidden="true" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#3eb7ea" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19.5A2 2 0 0 1 6 18h13"/></svg>';
-const icono_lupa = '<svg aria-hidden="true" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#3eb7ea" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';
-const icono_sin_conexion = '<svg aria-hidden="true" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#3eb7ea" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M12 20h.01"/><path d="M3 3l18 18"/></svg>';
+const icono_error = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--rojo)" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>';
+const icono_libro_abierto = '<svg aria-hidden="true" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="var(--cian)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19.5A2 2 0 0 1 6 18h13"/></svg>';
+const icono_lupa = '<svg aria-hidden="true" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="var(--cian)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';
+const icono_sin_conexion = '<svg aria-hidden="true" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="var(--cian)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M12 20h.01"/><path d="M3 3l18 18"/></svg>';
 
 function obtener_token() {
   try { return sessionStorage.getItem(CLAVE_TOKEN); } catch { return null; }
@@ -115,6 +115,8 @@ async function cargar_autores_y_editoriales() {
   if (editoriales.codigo === 200) estado.editoriales = editoriales.datos;
 }
 
+Rivendell.conectar({ pedir, escapar, html_portada, activar_portadas, nombre_de_autor: id => nombre_de(estado.autores, id) });
+
 // ---------- navegación ----------
 
 function pantalla_actual() {
@@ -149,6 +151,7 @@ function navegar() {
     history.replaceState(null, "", "#iniciar-sesion");
   }
   pintar_cabecera(pantalla.nombre);
+  Rivendell.mostrar_valle(pantalla.nombre === "catalogo");
   contenido.className = "contenido" + ({ login: " angosto", detalle: " detalle", panel: " panel" }[pantalla.nombre] || "");
   if (pantalla.nombre === "catalogo") cargar_catalogo();
   if (pantalla.nombre === "detalle") cargar_detalle(pantalla.libro_id);
@@ -225,7 +228,7 @@ function pintar_catalogo() {
   let cuerpo = "";
   if (c.cargando) {
     cuerpo = `<div class="cargando" role="status" aria-live="polite">
-      <p class="cargando-texto"><svg class="giro" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3eb7ea" stroke-width="3" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9"/></svg>Cargando libros…</p>
+      <p class="cargando-texto"><svg class="giro" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--cian)" stroke-width="3" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9"/></svg>Cargando libros…</p>
       ${'<div class="esqueleto" aria-hidden="true"><span></span><span></span><span></span></div>'.repeat(6)}
     </div>`;
   } else if (c.error) {
@@ -256,13 +259,13 @@ function pintar_catalogo() {
       <button class="boton boton-primario" type="button" data-accion="anterior">Ir a la página anterior</button></section>`;
   } else {
     cuerpo = `<ul class="lista-libros" aria-label="Libros">${c.libros.map(l => `<li>
-      <a class="ficha" href="#libro-${escapar(l.id)}" aria-label="Ver detalle de ${escapar(l.nombre)}">
+      <a class="ficha" data-categoria="${escapar(l.categoria || "")}" href="#libro-${escapar(l.id)}" aria-label="Ver detalle de ${escapar(l.nombre)}">
         <span class="miniatura" aria-hidden="true"><span class="miniatura-inicial">${escapar(l.nombre.charAt(0))}</span>${html_portada(l, "miniatura-imagen")}</span>
         <span class="ficha-nombre">${escapar(l.nombre)}</span>
         <span class="ficha-dato autor"><span class="ficha-etiqueta">AUTOR</span><span class="ficha-valor">${escapar(nombre_de(estado.autores, l.autor_id))}</span></span>
         <span class="ficha-dato editorial"><span class="ficha-etiqueta">EDITORIAL</span><span class="ficha-valor">${escapar(nombre_de(estado.editoriales, l.editorial_id))}</span></span>
         ${l.categoria ? `<span class="ficha-dato categoria"><span class="ficha-etiqueta">CATEGORÍA</span><span class="ficha-valor">${escapar(l.categoria)}${l.nivel_lectura ? ` · ${escapar(l.nivel_lectura)}` : ""}</span></span>` : ""}
-        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#26336c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--tinta)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
       </a></li>`).join("")}</ul>`;
   }
 
@@ -295,7 +298,9 @@ function pintar_catalogo() {
       <p class="texto-pagina">${texto_pagina}</p>
     </div>
     ${cuerpo}
-    ${paginacion}`;
+    ${paginacion}
+    ${c.cargando || c.error || !c.libros.length ? "" : '<section class="estante-alto" id="estante-alto" aria-label="Estante alto"></section>'}`;
+  Rivendell.pintar_estante();
   if (cursor) {
     const busqueda = document.getElementById("filtro-titulo");
     busqueda.focus({ preventScroll: true });
@@ -310,6 +315,11 @@ let temporizador_de_busqueda = null;
 function aplicar_busqueda() {
   clearTimeout(temporizador_de_busqueda);
   const c = estado.catalogo;
+  if (Rivendell.secreto_de_busqueda(c.busqueda)) {
+    c.busqueda = "";
+    const campo = document.getElementById("filtro-titulo");
+    if (campo) campo.value = "";
+  }
   const titulo = c.busqueda.trim();
   if (titulo === c.titulo) return;
   c.titulo = titulo; c.pagina = 1;
@@ -341,7 +351,7 @@ function pintar_detalle() {
   const miga = d.cargando ? "Cargando…" : (d.no_existe || d.error ? "Libro no encontrado" : libro.nombre);
   let cuerpo;
   if (d.cargando) {
-    cuerpo = `<div class="cargando" role="status"><p class="cargando-texto"><svg class="giro" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3eb7ea" stroke-width="3" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9"/></svg>Cargando el libro…</p></div>`;
+    cuerpo = `<div class="cargando" role="status"><p class="cargando-texto"><svg class="giro" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--cian)" stroke-width="3" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9"/></svg>Cargando el libro…</p></div>`;
   } else if (d.error) {
     cuerpo = `<section class="vacio" role="alert">${icono_sin_conexion}<h2>No pudimos cargar este libro</h2>
       <p>La biblioteca no responde en este momento. Inténtalo otra vez en un momento.</p>
@@ -382,7 +392,7 @@ function pintar_login() {
   const s = estado.sesion;
   contenido.innerHTML = `
     ${s.aviso_vencida ? `<div class="aviso-sesion" role="alert">
-      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#26336c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--tinta)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
       <div><p class="aviso-titulo">Tu sesión venció</p><p class="aviso-texto">Por seguridad la cerramos. Vuelve a iniciar sesión para seguir administrando los libros; los cambios que no guardaste se perdieron.</p></div>
     </div>` : ""}
     <section class="tarjeta">
@@ -466,7 +476,7 @@ async function cargar_panel() {
 function texto_alerta(alerta) {
   return `<div class="alerta" role="alert">
     <div class="alerta-cuerpo">
-      <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#26336c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19.5A2 2 0 0 1 6 18h13"/><path d="M12 7v4"/><path d="M12 14h.01"/></svg>
+      <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--tinta)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19.5A2 2 0 0 1 6 18h13"/><path d="M12 7v4"/><path d="M12 14h.01"/></svg>
       <div><p class="aviso-titulo">${escapar(alerta.titulo)}</p><p class="aviso-texto">${escapar(alerta.texto)}</p></div>
     </div>
     <button class="boton-cerrar" type="button" data-accion="cerrar-avisos" aria-label="Cerrar aviso">×</button>
@@ -510,12 +520,12 @@ function pintar_panel() {
 
   contenido.innerHTML = `
     <div class="panel-cabeza">
-      <div class="encabezado"><p class="sobretitulo">PANEL DE LA BIBLIOTECARIA</p><h1 class="titulo">Libros</h1></div>
+      <div class="encabezado"><p class="sobretitulo">El Concilio, panel de la bibliotecaria</p><h1 class="titulo">Libros</h1></div>
       <button class="boton boton-primario" type="button" data-accion="nuevo">
-        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e7e000" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Dar de alta un libro</button>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Dar de alta un libro</button>
     </div>
     ${p.aviso ? `<div class="alerta exito" role="status">
-      <p><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1f6b45" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>${escapar(p.aviso)}</p>
+      <p><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--verde)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>${escapar(p.aviso)}</p>
       <button class="boton-cerrar" type="button" data-accion="cerrar-avisos" aria-label="Cerrar aviso">×</button></div>` : ""}
     ${p.alerta ? texto_alerta(p.alerta) : ""}
     <section class="recomendador" id="recomendador" aria-labelledby="titulo-recomendador">${html_recomendador()}</section>
@@ -637,7 +647,7 @@ function pedir_baja(libro) {
   pintar_panel();
   capa_modal.innerHTML = `<div class="velo">
     <div class="dialogo" role="alertdialog" aria-modal="true" aria-labelledby="conf-titulo" aria-describedby="conf-texto">
-      <span class="dialogo-icono" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#b3261e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg></span>
+      <span class="dialogo-icono" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--rojo)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg></span>
       <h2 id="conf-titulo">¿Dar de baja este libro?</h2>
       <p id="conf-texto">«<strong>${escapar(libro.nombre)}</strong>» dejará de aparecer en el catálogo. Esta acción no se puede deshacer.</p>
       <div class="dialogo-botones">
@@ -686,7 +696,7 @@ function html_recomendador() {
   const r = estado.recomendador;
   let resultado = "";
   if (r.pensando) {
-    resultado = `<p class="cargando-texto" role="status"><svg class="giro" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3eb7ea" stroke-width="3" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9"/></svg>Pensando…</p>`;
+    resultado = `<p class="cargando-texto" role="status"><svg class="giro" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--cian)" stroke-width="3" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9"/></svg>Pensando…</p>`;
   } else if (r.error) {
     resultado = `<div class="error-formulario" role="alert">${escapar(r.error)}</div>`;
   } else if (r.resultados && !r.resultados.length) {
@@ -755,7 +765,7 @@ const icono_chat = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 
 const html_mensaje = texto => escapar(texto.trim())
   .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
   .replace(/^\s*[*-]\s+/gm, "• ")
-  .replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
+  .replace(/\*(\S(?:[^*\n]*\S)?)\*/g, "<em>$1</em>");
 
 // Se muestra solo con sesión: la API la exige, igual que al recomendador.
 function pintar_chat() {
@@ -763,19 +773,20 @@ function pintar_chat() {
   document.body.classList.toggle("con-chat", hay_sesion());
   if (!hay_sesion()) { caja_chat.innerHTML = ""; return; }
   if (!estado.chat.abierto) {
-    caja_chat.innerHTML = `<button class="boton boton-primario chat-abrir" type="button" data-accion="abrir-chat">${icono_chat}Asistente</button>`;
+    caja_chat.innerHTML = `<button class="boton boton-primario chat-abrir" type="button" data-accion="abrir-chat">${icono_chat}Pregúntale a Elrond</button>`;
     return;
   }
   caja_chat.innerHTML = `<section class="chat-ventana" role="dialog" aria-labelledby="titulo-chat">
+    ${Rivendell.html_puertas()}
     <div class="chat-cabeza">
-      <h2 id="titulo-chat">Asistente</h2>
+      <div class="chat-titulo"><h2 id="titulo-chat">Elrond</h2><p>Guardián de la biblioteca</p></div>
       <button class="chat-nueva" type="button" data-accion="nueva-conversacion">Empezar de nuevo</button>
-      <button class="boton-cerrar" type="button" data-accion="cerrar-chat" aria-label="Cerrar el asistente">×</button>
+      <button class="boton-cerrar" type="button" data-accion="cerrar-chat" aria-label="Cerrar la conversación con Elrond">×</button>
     </div>
     <div class="chat-mensajes" id="chat-mensajes" role="log" aria-live="polite" tabindex="0" aria-label="Conversación"></div>
     <form class="chat-form" id="form-chat" novalidate>
       <label class="solo-lector" for="chat-texto">Tu mensaje</label>
-      <textarea class="control chat-texto" id="chat-texto" rows="2" maxlength="${MAXIMO_MENSAJE_CHAT}" placeholder="¿Tenemos algo de Rulfo?">${escapar(estado.chat.borrador)}</textarea>
+      <textarea class="control chat-texto" id="chat-texto" rows="2" maxlength="${MAXIMO_MENSAJE_CHAT}" placeholder="Habla, amigo">${escapar(estado.chat.borrador)}</textarea>
       <button class="boton boton-primario" type="submit" id="chat-enviar">Enviar</button>
     </form></section>`;
   pintar_mensajes_chat();
@@ -787,10 +798,10 @@ function pintar_mensajes_chat() {
   if (!lista) return;
   const ch = estado.chat;
   lista.innerHTML = `
-    <p class="chat-mensaje de-ia">Hola. Pregúntame por los libros de la biblioteca: qué tenemos, qué está disponible o qué recomendar.</p>
+    <p class="chat-mensaje de-ia">Bienvenido, seas quien seas. Pregúntame qué libros guarda esta casa, cuáles están disponibles o cuál te conviene leer.</p>
     ${ch.mensajes.map(m => m.de === "aviso"
       ? `<p class="chat-aviso">${escapar(m.texto)}</p>`
-      : `<p class="chat-mensaje de-${m.de}"><span class="solo-lector">${m.de === "ia" ? "Asistente:" : "Tú:"} </span>${m.de === "ia" ? html_mensaje(m.texto) : escapar(m.texto)}</p>`).join("")}
+      : `<p class="chat-mensaje de-${m.de}"><span class="solo-lector">${m.de === "ia" ? "Elrond:" : "Tú:"} </span>${m.de === "ia" ? html_mensaje(m.texto) : escapar(m.texto)}</p>`).join("")}
     ${ch.pensando ? '<p class="chat-mensaje de-ia">Pensando…</p>' : ""}
     ${ch.error ? `<div class="error-formulario" role="alert">${escapar(ch.error)}</div>` : ""}`;
   document.getElementById("chat-enviar").disabled = ch.pensando;
@@ -811,7 +822,11 @@ async function enviar_mensaje_chat(evento) {
   const caja_texto = document.getElementById("chat-texto");
   ch.mensajes.push({ de: "persona", texto });
   ch.borrador = ""; caja_texto.value = "";
-  ch.error = ""; ch.pensando = true;
+  ch.error = "";
+  // Los secretos los contesta la página: no se mandan a la API ni gastan cuota de Gemini.
+  const secreto = Rivendell.secreto_de_chat(texto);
+  if (secreto) { ch.mensajes.push({ de: "ia", texto: secreto }); pintar_mensajes_chat(); return; }
+  ch.pensando = true;
   pintar_mensajes_chat();
   let r = null;
   try {
@@ -864,7 +879,7 @@ document.addEventListener("click", evento => {
   if (accion === "volver-al-inicio" && !c.cargando && c.pagina > 1) {
     c.pagina = 1;  // el filtro de autor se conserva
     cargar_catalogo();
-    window.scrollTo(0, 0);
+    contenido.scrollIntoView();
     contenido.focus({ preventScroll: true });
   }
   if (accion === "editar-desde-detalle" && estado.detalle.libro) {

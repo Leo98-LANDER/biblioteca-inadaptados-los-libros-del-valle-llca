@@ -154,6 +154,16 @@ backend/
 ├── tests/          pruebas con pytest
 ├── .env.example    plantilla de la configuración
 └── requirements.txt
-frontend/           el sitio: index.html, estilos.css y app.js, sin build
+frontend/           el sitio: index.html, estilos.css, app.js y rivendell.js, sin build
 docs/               documentación
 ```
+
+## Créditos
+
+- El diseño «Biblioteca en Rivendell» es un homenaje escolar, sin fines comerciales, a la obra de
+  J. R. R. Tolkien. Los nombres y lugares de esa obra pertenecen a sus titulares; este proyecto no
+  está afiliado con ellos.
+- Las ilustraciones del sitio (el valle, los arcos, los estantes y las puertas) son propias.
+- Las letras élficas se trazaron a partir de Tengwar Annatar, la tipografía de Johan Winge, que
+  permite el uso no comercial.
+- Las portadas de los libros vienen de [Open Library](https://openlibrary.org) (Covers API).

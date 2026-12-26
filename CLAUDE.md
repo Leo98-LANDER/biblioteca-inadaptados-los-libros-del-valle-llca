@@ -52,7 +52,7 @@ que nada se acumula entre corridas.
 ```
 CLAUDE.md · README.md · .gitignore · iniciar.py
 docs/                 documentación del proyecto
-frontend/             el sitio: index.html, estilos.css, app.js (sin build; lo sirve api.py)
+frontend/             el sitio: index.html, estilos.css, app.js y rivendell.js (sin build; lo sirve api.py)
 backend/
 ├── app/              el paquete de la API (se importa como app.<módulo>)
 ├── alembic/          migraciones; alembic.ini junto a esta carpeta
@@ -128,7 +128,23 @@ pone `alembic.ini` (`prepend_sys_path = %(here)s`) y lo pone uvicorn cuando se c
   `/portadas/<isbn>` encima de un marcador de posición; `activar_portadas()` quita la imagen si no carga.
   `cargar_catalogo()` numera sus peticiones (`ultima_peticion_catalogo`) e ignora la respuesta o el error de cualquiera
   que no sea la última, para que un cambio rápido de autor no muestre libros de otro. Mientras carga, los botones de
-  página no hacen nada. Todo el código está dentro de un bloque `{ … }`: no deja variables globales.
+  página no hacen nada. Todo el código está dentro de un bloque `{ … }`: no deja variables globales; la única
+  excepción es `Rivendell`, que viene de `rivendell.js`.
+- **`frontend/rivendell.js`**: el diseño «Biblioteca en Rivendell». Se carga antes que `app.js` y expone un solo
+  global, `Rivendell`; `app.js` le presta `pedir`, `escapar`, `html_portada`, `activar_portadas` y el nombre de un autor
+  con `Rivendell.conectar(...)`. Pinta la portada del valle (solo en `#catalogo`, con `mostrar_valle`), el libro
+  destacado, el estante alto con su banquito (`pintar_estante`, un libro al azar con `/libros?limit=1&skip=…`), las
+  puertas de la ventana del chat (`html_puertas`) y el pie. También lleva los secretos: `SECRETOS` y
+  `encontrar(clave)`, que los anota en `localStorage` (`biblioteca_secretos`) y entrega un premio al juntarlos todos.
+  Los de la búsqueda y el chat los resuelve la página (`secreto_de_busqueda`, `secreto_de_chat`): no llegan a la API ni
+  gastan cuota de Gemini. Para agregar uno, súmalo a `SECRETOS` y llama a `encontrar("su-clave")` cuando ocurra.
+- **Nombres del diseño**: el asistente del chat se llama **Elrond** (lo dicen `INSTRUCCIONES` en `app/chat.py`, que le
+  piden no actuar escenas ni citar los libros o las películas, y los textos de la ventana en `app.js`). El panel de la
+  bibliotecaria (`#panel`) se llama **El Concilio** en la navegación y en su encabezado; la ruta no cambia.
+- **Modo día y noche**: `estilos.css` define todos los colores como variables en `:root[data-tema="dia"]` y
+  `:root[data-tema="noche"]`. Un `<script>` en el `<head>` de `index.html` pone `data-tema` antes de pintar (lo
+  guardado en `localStorage` `biblioteca_tema` o, si no hay, `prefers-color-scheme`), y el botón `#cambiar-tema` de
+  `rivendell.js` lo cambia y lo guarda. Un color nuevo va en las dos listas; en `app.js` se usa como `var(--…)`.
 - **`semilla.py`** (fuera de `app/`): `sembrar(sesion)`, si la base está vacía, mete a Rulfo, Garro, sus
   editoriales, 3 libros y a Ximena Ruvalcaba (correo y contraseña de la configuración; la contraseña, hasheada).
   Luego `ampliar_catalogo()` agrega los libros de `datos/catalogo_clasicos.json` que falten (mismo nombre y autor =
