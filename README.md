@@ -15,12 +15,13 @@ Elrond, que conversa sobre el catálogo con Gemini.
 - **Elrond**, el asistente del mostrador, responde a la bibliotecaria preguntas sobre el catálogo y su
   disponibilidad, y un recomendador propone hasta 3 libros según el gusto de un lector. Los dos piden sesión.
   Elrond también **lleva a los libros**: si le dicen «llévame a Marianela», la página abre la ficha, y cada título
-  del catálogo que menciona se vuelve un enlace. Si hay varios posibles (como los de Harry Potter), los menciona y
-  pregunta cuál; si el libro no está en el catálogo, lo dice y ofrece uno que sí esté.
-- **Leer gratis.** En el detalle de 18 clásicos escritos en español y ya libres de derechos (como *Don Quijote*,
+  del catálogo que menciona se vuelve un enlace. Si hay varios posibles (como los de Harry Potter), los pone en una
+  lista con su título exacto (hasta 10, y avisa si hay más) y pregunta cuál; si el libro no está en el catálogo, lo
+  dice y ofrece uno que sí esté.
+- **Leer gratis.** En el detalle de 18 obras clásicas de libre lectura escritas en español (como *Don Quijote*,
   *La Celestina* o *Versos sencillos*), un botón abre la obra en Project Gutenberg, Wikisource o la Biblioteca
-  Virtual Miguel de Cervantes, en otra pestaña. **Solo es un enlace**: el proyecto no copia ni guarda el texto de
-  ningún libro. Los enlaces están en `frontend/lecturas.js`.
+  Virtual Miguel de Cervantes, en otra pestaña. **Solo se enlazan**: el proyecto no copia ni guarda el texto de
+  ningún libro, y cada sitio indica sus propias condiciones de uso. Los enlaces están en `frontend/lecturas.js`.
 - **Modo día y noche**, y un diseño que funciona en celular y en computadora.
 
 ## Capturas
@@ -81,29 +82,28 @@ frontend/             el sitio: index.html, estilos.css, app.js, rivendell.js, l
 docs/                 el contrato de la API, la verificación del catálogo y las capturas
 ```
 
+## Requisitos
+
+- **Windows con PowerShell** (los comandos de abajo son de PowerShell) y conexión a internet la primera vez, para
+  instalar las dependencias.
+- **Python 3.14**, de [python.org](https://www.python.org/downloads/windows/). Comprueba que responda con
+  `py --version`. Usa `py` y no `python`: en Windows, `python` a veces abre la Microsoft Store en lugar de Python.
+- **PostgreSQL**, de [postgresql.org](https://www.postgresql.org/download/windows/) (el instalador de EDB). Anota la
+  contraseña que elijas para el usuario `postgres` y deja el puerto 5432. Al terminar, el servicio de PostgreSQL queda
+  corriendo solo.
+- **Git**, de [git-scm.com](https://git-scm.com/download/win).
+- Opcional: una key de Gemini, para Elrond y el recomendador (abajo dice cómo conseguirla).
+
 ## Instalación paso a paso en Windows
 
-Necesitas una conexión a internet la primera vez (para instalar las dependencias). Los comandos son de PowerShell.
-
-1. **Instala Python 3.14** desde [python.org](https://www.python.org/downloads/windows/). Al terminar, abre
-   PowerShell y comprueba que responda:
-
-   ```powershell
-   py --version
-   ```
-
-   Usa `py` y no `python`: en Windows, `python` a veces abre la Microsoft Store en lugar de Python.
-2. **Instala PostgreSQL** desde [postgresql.org](https://www.postgresql.org/download/windows/) (el instalador de
-   EDB). Anota la contraseña que elijas para el usuario `postgres` y deja el puerto 5432. Al terminar, el servicio
-   de PostgreSQL queda corriendo solo.
-3. **Instala Git** desde [git-scm.com](https://git-scm.com/download/win) y descarga el proyecto:
+1. **Descarga el proyecto:**
 
    ```powershell
    git clone <la dirección de este repositorio> biblioteca
    cd biblioteca
    ```
 
-4. **Prepara el entorno y crea tu `.env`:**
+2. **Prepara el entorno y crea tu `.env`:**
 
    ```powershell
    py iniciar.py
@@ -113,23 +113,24 @@ Necesitas una conexión a internet la primera vez (para instalar las dependencia
    `backend\.env.example` como `backend\.env`, con una `CLAVE_SECRETA` aleatoria. Luego se detiene para que lo
    revises. También puedes copiarlo a mano (`Copy-Item backend\.env.example backend\.env`); en ese caso genera
    la clave con `py -c "import secrets; print(secrets.token_urlsafe(48))"` y pégala en `CLAVE_SECRETA`.
-5. **Edita `backend\.env`** (por ejemplo con `notepad backend\.env`). Cada quien pone sus propios datos:
+3. **Edita `backend\.env`** (por ejemplo con `notepad backend\.env`). Cada quien pone sus propios datos:
    - En `URL_BASE_DE_DATOS` y en `URL_BASE_DE_PRUEBAS`, cambia `tu_contrasena` por la contraseña de tu usuario
      `postgres`.
    - En `CORREO_BIBLIOTECARIA` y `CONTRASENA_BIBLIOTECARIA`, escribe el correo y la contraseña con los que vas a
-     entrar como bibliotecario o bibliotecaria. La contraseña se guarda en la base hasheada con bcrypt.
-   - En `GEMINI_API_KEY`, pega tu propia key de Gemini (abajo dice cómo conseguirla). Es opcional: sin ella todo
-     funciona, menos Elrond y el recomendador, que responden que no están configurados.
-6. **Levanta la biblioteca:**
+     entrar como bibliotecario o bibliotecaria. **Cambia la contraseña de ejemplo antes de iniciar**: la de
+     `.env.example` está en el repositorio, así que cualquiera la conoce, y con ella el servidor no arranca (dice qué
+     variable cambiar). La contraseña se guarda en la base hasheada con bcrypt la primera vez que se siembra.
+   - En `GEMINI_API_KEY`, pega tu propia key de Gemini. Es opcional: sin ella todo funciona, menos Elrond y el
+     recomendador, que responden que no están configurados.
+4. **Levanta la biblioteca y entra:**
 
    ```powershell
    py iniciar.py
    ```
 
    Crea las bases que falten, aplica las migraciones, siembra los 200 libros y levanta la API. Cuando diga
-   `El sitio está en http://127.0.0.1:8000`, abre esa dirección en el navegador.
-7. **Entra a El Concilio** con **Iniciar sesión** y el correo y la contraseña de tu `.env`. Para apagar la API,
-   presiona **Ctrl+C** en PowerShell.
+   `El sitio está en http://127.0.0.1:8000`, abre esa dirección en el navegador y entra a El Concilio con
+   **Iniciar sesión** y el correo y la contraseña de tu `.env`. Para apagar la API, presiona **Ctrl+C** en PowerShell.
 
 Otras direcciones: http://127.0.0.1:8000/docs es la documentación interactiva de la API (con el botón
 **Authorize** para iniciar sesión ahí) y http://127.0.0.1:8000/salud comprueba que responde.
@@ -187,6 +188,8 @@ Las reglas son constantes de `backend/app/prestamos.py` (`MAXIMO_LIBROS_SIN_DEVO
   información. El recomendador recibe solo el título, el autor y la editorial de cada libro.
 - Ningún secreto está en el código: la dirección de la base, la clave de los tokens, la contraseña del bibliotecario y
   la key de Gemini viven en `backend\.env`, que está en `.gitignore`.
+- `/login` responde lo mismo y tarda lo mismo si el correo no existe que si la contraseña está mal (en los dos casos
+  verifica una contraseña con bcrypt), para que no se pueda averiguar qué correos tienen cuenta.
 - La sesión se guarda solo en la pestaña del navegador (`sessionStorage`) y vence a los 30 minutos
   (`MINUTOS_VIGENCIA`). Al cerrarla, la página olvida los datos de los lectores.
 
@@ -224,12 +227,12 @@ detalle de cada ruta, con sus mensajes exactos.
 
 | Variable | Para qué sirve | Ejemplo |
 |---|---|---|
-| `URL_BASE_DE_DATOS` | Base de desarrollo, la que usa la API | `postgresql+psycopg2://postgres:tu_contrasena@localhost:5432/biblioteca` |
+| `URL_BASE_DE_DATOS` | Base de desarrollo, la que usa la API. Lleva la contraseña de PostgreSQL: el código la trata como secreto | `postgresql+psycopg2://postgres:tu_contrasena@localhost:5432/biblioteca` |
 | `URL_BASE_DE_PRUEBAS` | Base de las pruebas; tiene que ser distinta de la anterior | `postgresql+psycopg2://postgres:tu_contrasena@localhost:5432/biblioteca_pruebas` |
 | `CLAVE_SECRETA` | Firma de los tokens. Mínimo 32 caracteres aleatorios; `iniciar.py` genera una. La API no arranca sin ella ni con una clave de ejemplo | `py -c "import secrets; print(secrets.token_urlsafe(48))"` |
 | `MINUTOS_VIGENCIA` | Minutos que dura una sesión | `30` |
 | `CORREO_BIBLIOTECARIA` | Correo con el que se inicia sesión en El Concilio | `bibliotecario@ejemplo.mx` |
-| `CONTRASENA_BIBLIOTECARIA` | Su contraseña | `una-contrasena-larga` |
+| `CONTRASENA_BIBLIOTECARIA` | Su contraseña. La API no arranca con la de `.env.example`: cámbiala antes de iniciar | `una-contrasena-larga` |
 | `GEMINI_API_KEY` | Tu key de Gemini, para Elrond y el recomendador. Opcional: sin ella responden 503 | (vacía) |
 | `MODELO_GEMINI` | Modelo de Gemini | `gemini-3.5-flash-lite` |
 
@@ -273,6 +276,12 @@ que falten (mismo nombre y autor = mismo libro). A los que ya estaban les llena 
 ISBN-10 por su ISBN-13 y reemplaza la editorial de relleno "Sin editorial registrada" de versiones anteriores;
 lo que se haya editado a mano no lo toca.
 
+## Mejoras futuras
+
+- **Límite de intentos en `/login`.** Hoy se puede probar contraseñas sin límite. Lo siguiente sería frenar los
+  intentos fallidos (por ejemplo, esperar unos minutos tras 5 seguidos con el mismo correo o desde la misma
+  dirección) y avisar en el registro.
+
 ## Créditos
 
 - Proyecto escolar del curso de Programación Orientada a Objetos de Instituto Inadaptados.
@@ -284,7 +293,7 @@ lo que se haya editado a mano no lo toca.
   comercial.
 - Las ilustraciones del sitio (el valle, los arcos, los estantes y las puertas) son propias.
 - Los datos y las portadas de los libros vienen de [Open Library](https://openlibrary.org) (su API y su Covers API).
-- «Leer gratis» solo enlaza a otros sitios, que publican esas obras de dominio público:
-  [Project Gutenberg](https://www.gutenberg.org), [Wikisource en español](https://es.wikisource.org) y la
+- «Leer gratis» solo enlaza a otros sitios, que publican esas obras clásicas de libre lectura y donde cada uno indica
+  sus condiciones de uso: [Project Gutenberg](https://www.gutenberg.org), [Wikisource en español](https://es.wikisource.org) y la
   [Biblioteca Virtual Miguel de Cervantes](https://www.cervantesvirtual.com). El texto vive allá, no en este proyecto.
 - Elrond y el recomendador usan [Gemini](https://ai.google.dev/) de Google.

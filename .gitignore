@@ -5,3 +5,7 @@ __pycache__/
 
 # Portadas descargadas de Open Library (se regeneran solas)
 backend/cache_portadas/
+
+# Respaldos y volcados de la base: nunca van al repositorio
+*.zip
+*.dump

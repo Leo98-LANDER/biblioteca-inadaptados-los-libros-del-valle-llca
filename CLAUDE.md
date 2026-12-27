@@ -34,9 +34,12 @@ pytest tests/test_api.py::test_crear_libro_sin_token_responde_401   # una sola p
 **Configuración**: `app/config.py` define `Configuracion(BaseSettings)`, que lee `backend/.env` (ruta
 absoluta, no depende del directorio actual). Las variables del sistema tienen prioridad sobre `.env`.
 Una variable desconocida en `.env` es un error (para detectar erratas). Se obtiene con
-`obtener_configuracion()`, que la lee una sola vez y la guarda (`lru_cache`). Los secretos son `SecretStr`: hay que
-usar `.get_secret_value()`. Ningún otro módulo lee `.env` ni `os.environ`. `CLAVE_SECRETA` no tiene valor por omisión,
-necesita 32 caracteres o más y no puede ser una de `CLAVES_DE_EJEMPLO`. Si algo de `.env` no sirve,
+`obtener_configuracion()`, que la lee una sola vez y la guarda (`lru_cache`). Los secretos son `SecretStr`, también las
+dos URL de las bases (llevan la contraseña de PostgreSQL): hay que usar `.get_secret_value()` (así lo hacen
+`basedatos.py`, `alembic/env.py`, `conftest.py` e `iniciar.py`). Ningún otro módulo lee `.env` ni `os.environ`.
+`CLAVE_SECRETA` no tiene valor por omisión, necesita 32 caracteres o más y no puede ser una de `CLAVES_DE_EJEMPLO`;
+`CONTRASENA_BIBLIOTECARIA` no puede ser una de `CONTRASENAS_DE_EJEMPLO` (la de `.env.example`, sin importar mayúsculas
+ni espacios; si cambias la plantilla, `test_seguridad.py` te recuerda agregarla). Si algo de `.env` no sirve,
 `leer_configuracion()` lanza `ErrorDeConfiguracion`: un mensaje en español que dice qué variable falla y cómo generar
 la clave, sin mostrar ningún valor (oculta el error de Pydantic, que sí los repite). `iniciar.py` lo imprime y sale.
 
@@ -89,7 +92,7 @@ pone `alembic.ini` (`prepend_sys_path = %(here)s`) y lo pone uvicorn cuando se c
   este módulo para que las tablas queden registradas en `Base.metadata`, y por eso `alembic/env.py` lo
   importa.
 - **`app/esquemas.py`**: los modelos de Pydantic de entrada y salida de la API (`LibroCrear`, `LibroLeer`,
-  `LibrosActualizar`, `Token`, y los de lectores y préstamos: `LectorCrear`, `LectorEnLista`, `LectorDetalle`,
+  `LibrosActualizar`, `LibroGuardado` (lo que responden POST y PUT `/libros`: lo mandado más el `id`), `Token`, y los de lectores y préstamos: `LectorCrear`, `LectorEnLista`, `LectorDetalle`,
   `PrestamoPedir` y `PrestamoLeer`). `PrestamoPedir` tiene `extra="forbid"`: el plazo no se elige, así que mandar
   `fecha_entrega` es un 422.
 - **`app/catalogo.py`**: `CATEGORIAS` y `NIVELES_DE_LECTURA` (los valores válidos del catálogo), y la clase
@@ -98,6 +101,8 @@ pone `alembic.ini` (`prepend_sys_path = %(here)s`) y lo pone uvicorn cuando se c
   texto)` es la búsqueda parcial sin mayúsculas ni acentos; la usan `filtro_por_titulo` y la búsqueda de lectores.
 - **`app/seguridad.py`**: hashea contraseñas con bcrypt y genera y valida el JWT (python-jose, HS256;
   clave y minutos de vigencia salen de la configuración).
+  `HASH_PARA_CORREOS_QUE_NO_EXISTEN` (una contraseña aleatoria hasheada al arrancar, con el costo de `hashear`): si el
+  correo de `/login` no existe, `api.login` verifica igual contra él, para que tarde lo mismo y responda el mismo 401.
   La dependencia `bibliotecario_actual` (el "gafete") saca el bibliotecario del token y responde 401
   en español si falta o no sirve: vencido, alterado, de otra clave, sin `sub` o con un `sub` que no es texto (nunca 500;
   lo prueba `tests/test_seguridad.py`).
@@ -141,6 +146,10 @@ pone `alembic.ini` (`prepend_sys_path = %(here)s`) y lo pone uvicorn cuando se c
   pruebas cambian el recomendador con el fixture `recomendador_falso`. **A Gemini nunca se le manda un dato de los
   lectores**: el recomendador recibe solo id, nombre, autor y editorial de cada libro, y `chat.describir_catalogo` solo
   dice si un libro está prestado (sin devolver, aunque haya pasado su entrega) y hasta cuándo, nunca quién lo tiene.
+  `chat.conversar` usa las mismas reglas de tiempo que el recomendador (20 s en total, `attempts=1` en el SDK), pero solo
+  reintenta 500 y 503 (`chat.CODIGOS_PASAJEROS`; el 429 se responde como límite de uso). Cada intento corre en un hilo
+  de `chat._hilos` y se deja de esperar con `result(timeout=...)`, porque httpx2 aplica el timeout del SDK a cada fase y
+  no a la petición completa. `test_chat.py` lo prueba con un reloj falso y con un Gemini que no contesta.
   Las fechas del chat van con palabras (`chat.fecha_en_palabras`: «9 de enero de 2027»), y `INSTRUCCIONES` le dicen que
   la biblioteca sí guarda quién tiene cada libro, pero que no puede compartirlo.
 - **`app/portadas.py`**: `obtener_portada(isbn)` devuelve la ruta de la portada en `CARPETA_CACHE`

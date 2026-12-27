@@ -17,8 +17,8 @@ numero_en_saga, disponible}`; un **lector** y un **préstamo** se describen en [
 | POST | `/login` | no | formulario: `username` (el correo) y `password` | 200 `{access_token, token_type: "bearer"}` | 401, 422 |
 | GET | `/libros` | no | consulta: `autor_id`, `titulo`, `skip` ≥ 0, `limit` 1–100 (10) | 200 `[libro]` por id; total en `X-Total-Libros` | 422 |
 | GET | `/libros/{libro_id}` | no | — | 200 libro | 404, 422 |
-| POST | `/libros` | sí | JSON `{nombre, autor_id, editorial_id}` | 201 `{nombre, autor_id, editorial_id}` (sin `id`) | 401, 400, 422 |
-| PUT | `/libros/{libro_id}` | sí | JSON, igual que POST | 200, igual que POST (sin `id`) | 401, 404, 400, 422 |
+| POST | `/libros` | sí | JSON `{nombre, autor_id, editorial_id}` | 201 `{nombre, autor_id, editorial_id, id}` | 401, 400, 422 |
+| PUT | `/libros/{libro_id}` | sí | JSON, igual que POST | 200, igual que POST (con `id`) | 401, 404, 400, 422 |
 | DELETE | `/libros/{libro_id}` | sí | — | 204 sin cuerpo | 401, 404, 409, 422 |
 | GET | `/portadas/{isbn}` | no | — | 200 imagen JPEG | 404, 502 |
 | POST | `/recomendaciones` | sí | JSON `{gusto}` (3–300) | 200 `[{libro_id, nombre, motivo}]`, hasta 3 | 401, 422, 404, 502, 503, 504 |
@@ -64,7 +64,9 @@ nombre para sus listas desplegables.
 **POST /login**: cuerpo `application/x-www-form-urlencoded` (no JSON). Requeridos: `username` (el correo) y `password`.
 Opcionales del estándar OAuth2: `grant_type` (solo `password`), `scope`, `client_id` y `client_secret`.
 → `200 {"access_token": "eyJhbGciOiJIUzI1NiIs…", "token_type": "bearer"}`
-- 401 `{"detail": "Correo o contraseña incorrectos"}` (sin encabezado `WWW-Authenticate`)
+- 401 `{"detail": "Correo o contraseña incorrectos"}` (sin encabezado `WWW-Authenticate`). Es el mismo mensaje si el
+  correo no existe o si la contraseña está mal, y tarda lo mismo: con un correo que no existe se verifica igual la
+  contraseña con bcrypt, contra un hash fijo. Todavía no hay límite de intentos.
 - 422 si falta un campo: `{"type": "missing", "loc": ["body", "username"], "msg": "Field required", "input": null}`
 
 **GET /libros**: parámetros de consulta: `autor_id` (entero, opcional), `titulo` (texto de hasta 200 caracteres,
@@ -93,8 +95,8 @@ nunca dice quién lo tiene. `categoria` es una de: Narrativa, Fantasía, Ciencia
 - 422 si `libro_id` no es entero: `"type": "int_parsing", "loc": ["path", "libro_id"]` (el mismo `msg` que arriba)
 
 **POST /libros** 🔒: cuerpo JSON `{"nombre": str, "autor_id": int, "editorial_id": int}`. `nombre` tiene de 1 a 200
-caracteres y no puede ser solo espacios; `autor_id` ≥ 1. → `201 {"nombre": "Balún Canán", "autor_id": 1, "editorial_id": 1}`.
-**La respuesta no incluye el `id`**: para obtenerlo hay que volver a consultar `GET /libros`.
+caracteres y no puede ser solo espacios; `autor_id` ≥ 1. → `201 {"nombre": "Balún Canán", "autor_id": 1, "editorial_id": 1, "id": 201}`.
+La respuesta trae lo que se mandó y el `id` del libro nuevo. Para verlo completo (con `disponible`), `GET /libros/{id}`.
 - 400 `{"detail": "No existe un autor con ese id: 999"}` (se revisa primero)
 - 400 `{"detail": "No existe una editorial con ese id 999"}` (así, sin dos puntos)
 - 422 vacío: `{"type": "string_too_short", "loc": ["body", "nombre"], "msg": "String should have at least 1 character", "input": "", "ctx": {"min_length": 1}}`
@@ -104,7 +106,7 @@ caracteres y no puede ser solo espacios; `autor_id` ≥ 1. → `201 {"nombre": "
 - 422 falta un campo: `{"type": "missing", "loc": ["body", "editorial_id"], "msg": "Field required", "input": {"nombre": "X", "autor_id": 1}}`
 
 **PUT /libros/{libro_id}** 🔒: reemplaza el libro completo; el cuerpo y las validaciones son iguales a las del POST.
-→ `200 {"nombre": "El llano en llamas (edición revisada)", "autor_id": 1, "editorial_id": 1}` (tampoco devuelve `id`).
+→ `200 {"nombre": "El llano en llamas (edición revisada)", "autor_id": 1, "editorial_id": 1, "id": 2}` (el `id` es el de la ruta).
 Orden de revisión: 401 → 422 → 404 (`"No existe un libro con id 999999"`) → 400 (los mismos dos mensajes del POST).
 
 **DELETE /libros/{libro_id}** 🔒 → `204` sin cuerpo.
@@ -142,11 +144,15 @@ respuesta es `"No puedo responder a eso. ¿Te ayudo a buscar un libro?"`, tambi�
 Elrond escribe los títulos del catálogo completos y entre asteriscos (`"Aquí tienes *Marianela*, y está disponible."`), y el
 front los convierte en enlaces a `#libro-<id>`. Al pedirle que lleve a un libro, la API no hace nada distinto: es el front
 el que reconoce «llévame a …» y abre la ficha si el título corresponde a un solo libro; el mensaje igual se manda a
-`/chat`. Si hay varios posibles, Elrond los menciona y pregunta cuál; si no está en el catálogo, lo dice y ofrece otro.
+`/chat`. Si hay varios posibles, Elrond los pone en una lista, cada uno con su título exacto entre asteriscos (hasta 10, y
+avisa si hay más), y pregunta cuál; si no está en el catálogo, lo dice y ofrece otro.
+Si Gemini responde 500 o 503, la API espera 1 s y reintenta **una sola vez**, con lo que quede de los 20 s; si quedan menos
+de 5 s, no reintenta. Un 429, el tiempo agotado o un error de red no se reintentan.
 - 422 `value_error` con `"Value error, El mensaje no puede ser solo espacios"`; `string_too_short` / `string_too_long` en `["body", "mensaje"]`
 - 429 `{"detail": "Se alcanzó el límite de uso de Gemini. Inténtalo más tarde."}`
 - 503 `{"detail": "El chat no está configurado: falta GEMINI_API_KEY en backend/.env"}`
-- 504 `{"detail": "Gemini tardó demasiado en responder. Inténtalo otra vez."}` (límite: 20 s)
+- 504 `{"detail": "Gemini tardó demasiado en responder. Inténtalo otra vez."}` (límite: 20 s en total, contando el
+  reintento y la pausa; la API deja de esperar a los 20 s aunque Gemini no haya cortado la conexión)
 - 502 `{"detail": "Gemini no pudo responder. Inténtalo más tarde."}`
 Un mensaje que falla no se guarda en la conversación.
 
