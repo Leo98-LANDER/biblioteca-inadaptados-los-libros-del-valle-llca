@@ -199,6 +199,10 @@ pone `alembic.ini` (`prepend_sys_path = %(here)s`) y lo pone uvicorn cuando se c
 - **Nombres del diseño**: el asistente del chat se llama **Elrond** (lo dicen `INSTRUCCIONES` en `app/chat.py`, que le
   piden no actuar escenas ni citar los libros o las películas, y los textos de la ventana en `app.js`). El panel de la
   bibliotecaria (`#panel`) se llama **El Concilio** en la navegación y en su encabezado; la ruta no cambia.
+- **Elrond lleva a los libros**: `INSTRUCCIONES` le piden escribir los títulos completos y entre asteriscos. Al abrir el
+  chat, `app.js` pide los títulos (`cargar_titulos_del_chat`); `enlazar_libros` convierte en enlace a `#libro-<id>` cada
+  marca que coincide con un solo libro, y `libro_pedido` reconoce «llévame a …», «abre …» o «muéstrame …» y abre la
+  ficha antes de mandar el mensaje a `/chat`. La API no cambia; `tests/test_chat.py` prueba que las reglas llegan a Gemini.
 - **Modo día y noche**: `estilos.css` define todos los colores como variables en `:root[data-tema="dia"]` y
   `:root[data-tema="noche"]`. Un `<script>` en el `<head>` de `index.html` pone `data-tema` antes de pintar (lo
   guardado en `localStorage` `biblioteca_tema` o, si no hay, `prefers-color-scheme`), y el botón `#cambiar-tema` de

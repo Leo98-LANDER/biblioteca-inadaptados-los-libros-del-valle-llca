@@ -14,6 +14,9 @@ Elrond, que conversa sobre el catálogo con Gemini.
   cada saga. Al devolver un libro de una saga, sugiere el siguiente.
 - **Elrond**, el asistente del mostrador, responde a la bibliotecaria preguntas sobre el catálogo y su
   disponibilidad, y un recomendador propone hasta 3 libros según el gusto de un lector. Los dos piden sesión.
+  Elrond también **lleva a los libros**: si le dicen «llévame a Marianela», la página abre la ficha, y cada título
+  del catálogo que menciona se vuelve un enlace. Si hay varios posibles (como los de Harry Potter), los menciona y
+  pregunta cuál; si el libro no está en el catálogo, lo dice y ofrece uno que sí esté.
 - **Leer gratis.** En el detalle de 18 clásicos escritos en español y ya libres de derechos (como *Don Quijote*,
   *La Celestina* o *Versos sencillos*), un botón abre la obra en Project Gutenberg, Wikisource o la Biblioteca
   Virtual Miguel de Cervantes, en otra pestaña. **Solo es un enlace**: el proyecto no copia ni guarda el texto de

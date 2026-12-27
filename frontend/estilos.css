@@ -508,3 +508,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* Leer gratis en un sitio externo */
 .boton-leer { background: transparent; color: inherit; border: 2px solid var(--oro); }
 .nota-lectura { margin: 0; font-size: 15px; line-height: 1.5; color: var(--tinta-suave); }
+
+/* Los títulos que menciona Elrond llevan a su ficha */
+.chat-libro { color: inherit; font-weight: 700; text-decoration: underline; text-decoration-color: var(--oro); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.chat-libro:hover { color: var(--oro); }

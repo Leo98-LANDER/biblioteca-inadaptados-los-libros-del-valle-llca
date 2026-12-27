@@ -139,6 +139,10 @@ nueva sin error y devuelve otro id (el front avisa que la anterior venció). Gem
 editorial, categoría, nivel y si está prestado y hasta cuándo), nunca datos de los lectores.
 → `200 {"conversacion_id": "3f2c…", "respuesta": "<texto de Elrond>"}`. Si los filtros de Gemini bloquean la pregunta, la
 respuesta es `"No puedo responder a eso. ¿Te ayudo a buscar un libro?"`, también con 200.
+Elrond escribe los títulos del catálogo completos y entre asteriscos (`"Aquí tienes *Marianela*, y está disponible."`), y el
+front los convierte en enlaces a `#libro-<id>`. Al pedirle que lleve a un libro, la API no hace nada distinto: es el front
+el que reconoce «llévame a …» y abre la ficha si el título corresponde a un solo libro; el mensaje igual se manda a
+`/chat`. Si hay varios posibles, Elrond los menciona y pregunta cuál; si no está en el catálogo, lo dice y ofrece otro.
 - 422 `value_error` con `"Value error, El mensaje no puede ser solo espacios"`; `string_too_short` / `string_too_long` en `["body", "mensaje"]`
 - 429 `{"detail": "Se alcanzó el límite de uso de Gemini. Inténtalo más tarde."}`
 - 503 `{"detail": "El chat no está configurado: falta GEMINI_API_KEY en backend/.env"}`

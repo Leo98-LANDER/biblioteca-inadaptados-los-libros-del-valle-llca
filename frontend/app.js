@@ -788,6 +788,80 @@ const html_mensaje = texto => escapar(texto.trim())
   .replace(/^\s*[*-]\s+/gm, "• ")
   .replace(/\*(\S(?:[^*\n]*\S)?)\*/g, "<em>$1</em>");
 
+// ---------- Elrond lleva a los libros ----------
+
+// Los títulos del catálogo, para convertir en enlaces los que mencione Elrond y para entender «llévame a Marianela».
+// Se piden al abrir el chat. Si fallan, el chat funciona igual, solo que sin enlaces.
+let titulos_del_chat = [];
+
+const sin_acentos = texto => texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .replace(/[^a-z0-9]+/g, " ").trim();
+const sin_articulo = texto => texto.replace(/^(el|la|los|las|un|una) (?=.)/, "");
+
+async function cargar_titulos_del_chat() {
+  try {
+    const libros = [];
+    for (let skip = 0; ; skip += 100) {
+      const r = await pedir("GET", `/libros?skip=${skip}&limit=100`);
+      if (r.codigo !== 200) return;
+      libros.push(...r.datos);
+      if (r.datos.length < 100) break;
+    }
+    titulos_del_chat = libros.map(l => ({ id: l.id, titulo: sin_acentos(l.nombre) }));
+    pintar_mensajes_chat();
+  } catch { /* sin conexión: se intenta otra vez la próxima vez que se abra el chat */ }
+}
+
+/** El único libro cuyo título cumple la condición, o null si no hay ninguno o hay varios. */
+function unico_libro(condicion) {
+  const encontrados = titulos_del_chat.filter(condicion);
+  return encontrados.length === 1 ? encontrados[0] : null;
+}
+
+const libro_por_titulo = texto => {
+  const buscado = sin_acentos(texto);
+  return buscado ? unico_libro(l => l.titulo === buscado) : null;
+};
+
+/** Los títulos que Elrond escribe en cursiva o negrita se vuelven enlaces a su ficha. */
+function enlazar_libros(lista) {
+  lista.querySelectorAll(".de-ia em, .de-ia strong").forEach(marca => {
+    const libro = marca.closest("a") ? null : libro_por_titulo(marca.textContent);
+    if (!libro) return;
+    const enlace = document.createElement("a");
+    enlace.className = "chat-libro";
+    enlace.href = `#libro-${libro.id}`;
+    marca.replaceWith(enlace);
+    enlace.append(marca);
+  });
+}
+
+/** El libro al que se pide ir («llévame al libro de Marianela»), o null si no es eso o no queda claro cuál. */
+function libro_pedido(texto) {
+  const pedido = sin_acentos(texto).match(/^(?:elrond )?(?:(?:me )?(?:puedes|podrias|quiero que) )?(?:por favor )?(?:llevame|llevanos|llevarme|me lleves|abre|abreme|abrir|muestrame|mostrarme|ensename|vamos|ve|ir|quiero ir|quiero ver)\b(.*)$/);
+  if (!pedido) return null;
+  const resto = pedido[1].replace(/ por favor$/, "").trim()
+    .replace(/^(?:a |al |hasta )?(?:(?:el |la )?(?:libro|ficha|pagina|novela|obra)(?: de| del)?(?: libro(?: de)?)?(?= |$))?/, "").trim()
+    .replace(/^(?:a|al) (?=.)/, "");
+  if (/^(?:|el|ella|ese|esa|este|esta|ahi|alli|alla|ese libro|este libro)$/.test(resto)) {
+    // «Llévame a ese»: vale si en su última respuesta Elrond habló de un solo libro.
+    const ultima = estado.chat.mensajes.findLast(m => m.de === "ia");
+    const marcados = ultima ? [...ultima.texto.matchAll(/\*+([^*\n]+)\*+/g)].map(m => libro_por_titulo(m[1])).filter(Boolean) : [];
+    return new Set(marcados.map(l => l.id)).size === 1 ? marcados[0] : null;
+  }
+  const buscado = sin_articulo(resto);
+  return unico_libro(l => sin_articulo(l.titulo) === buscado)
+    // El título completo con algo más: «Marianela de Galdós».
+    || unico_libro(l => ` ${resto} `.startsWith(` ${l.titulo} de `) || ` ${buscado} `.startsWith(` ${sin_articulo(l.titulo)} de `))
+    // Una parte del título que solo tenga un libro: «el Quijote».
+    || (buscado.length >= 4 ? unico_libro(l => ` ${l.titulo} `.includes(` ${buscado} `)) : null);
+}
+
+// En celular el chat ocupa toda la pantalla: se cierra para que se vea el libro. La conversación no se pierde.
+function dejar_ver_el_libro() {
+  if (matchMedia("(max-width: 600px)").matches && estado.chat.abierto) { estado.chat.abierto = false; pintar_chat(); }
+}
+
 // Se muestra solo con sesión: la API la exige, igual que al recomendador.
 function pintar_chat() {
   caja_chat.hidden = !hay_sesion();
@@ -819,12 +893,13 @@ function pintar_mensajes_chat() {
   if (!lista) return;
   const ch = estado.chat;
   lista.innerHTML = `
-    <p class="chat-mensaje de-ia">Bienvenido, seas quien seas. Pregúntame qué libros guarda esta casa, cuáles están disponibles o cuál te conviene leer.</p>
+    <p class="chat-mensaje de-ia">Bienvenido, seas quien seas. Pregúntame qué libros guarda esta casa, cuáles están disponibles o cuál te conviene leer. Si me dices «llévame a Marianela», te abro su ficha.</p>
     ${ch.mensajes.map(m => m.de === "aviso"
       ? `<p class="chat-aviso">${escapar(m.texto)}</p>`
       : `<p class="chat-mensaje de-${m.de}"><span class="solo-lector">${m.de === "ia" ? "Elrond:" : "Tú:"} </span>${m.de === "ia" ? html_mensaje(m.texto) : escapar(m.texto)}</p>`).join("")}
     ${ch.pensando ? '<p class="chat-mensaje de-ia">Pensando…</p>' : ""}
     ${ch.error ? `<div class="error-formulario" role="alert">${escapar(ch.error)}</div>` : ""}`;
+  enlazar_libros(lista);
   document.getElementById("chat-enviar").disabled = ch.pensando;
   lista.scrollTop = lista.scrollHeight;
 }
@@ -832,6 +907,7 @@ function pintar_mensajes_chat() {
 function abrir_chat(abierto) {
   estado.chat.abierto = abierto;
   pintar_chat();
+  if (abierto) cargar_titulos_del_chat();
   (abierto ? document.getElementById("chat-texto") : caja_chat.querySelector(".chat-abrir")).focus();
 }
 
@@ -841,6 +917,7 @@ async function enviar_mensaje_chat(evento) {
   const texto = ch.borrador.trim();
   if (ch.pensando || !texto) return;
   const caja_texto = document.getElementById("chat-texto");
+  const libro = libro_pedido(texto);
   ch.mensajes.push({ de: "persona", texto });
   ch.borrador = ""; caja_texto.value = "";
   ch.error = "";
@@ -849,6 +926,8 @@ async function enviar_mensaje_chat(evento) {
   if (secreto) { ch.mensajes.push({ de: "ia", texto: secreto }); pintar_mensajes_chat(); return; }
   ch.pensando = true;
   pintar_mensajes_chat();
+  // La página abre la ficha; el mensaje también va a Elrond, para que recuerde de qué libro se habla.
+  if (libro) { ir_a(`#libro-${libro.id}`); dejar_ver_el_libro(); }
   let r = null;
   try {
     r = await pedir("POST", "/chat", { json: { mensaje: texto, conversacion_id: ch.conversacion_id }, con_token: true });
@@ -880,6 +959,7 @@ async function enviar_mensaje_chat(evento) {
 // ---------- eventos ----------
 
 document.addEventListener("click", evento => {
+  if (evento.target.closest(".chat-libro")) { dejar_ver_el_libro(); return; }
   const objetivo = evento.target.closest("[data-accion]");
   if (!objetivo) return;
   const accion = objetivo.dataset.accion;
