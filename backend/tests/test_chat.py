@@ -1,4 +1,6 @@
 """El chat del mostrador. Gemini es siempre falso: ninguna prueba sale a internet."""
+import threading
+import time
 from datetime import date, timedelta
 
 import httpx2
@@ -227,7 +229,8 @@ REGLAS_PARA_LLEVAR_A_UN_LIBRO = [
     "los convierte en enlaces.",
     "Llevar a un libro, abrirlo o mostrarlo sí es parte de tu trabajo. Si queda claro cuál es, responde en una "
     'frase, como "Aquí tienes *Marianela*", y di si está disponible.',
-    "Si hay varios posibles, no elijas: menciónalos y pregunta cuál.",
+    'Si hay varios posibles, no elijas: menciónalos por su título exacto, entre asteriscos y en una lista (un '
+    'renglón por libro, que empiece con "- "), y luego pregunta cuál. Si son más de 10, menciona 10 y di que hay más.',
     "Si el libro no está en el catálogo, dilo y ofrece una alternativa que sí esté.",
 ]
 
@@ -287,3 +290,136 @@ def test_sin_api_key_responde_503(enviar, monkeypatch):
     monkeypatch.setattr(chat, "obtener_configuracion", lambda: copia)
 
     assert enviar("hola").status_code == 503
+
+
+# ---------- El límite de 20 segundos, con el reintento ----------
+
+def falla_503():
+    return errores_de_gemini.ServerError(503, {"error": {"code": 503, "message": "saturado", "status": "UNAVAILABLE"}})
+
+
+class RelojFalso:
+    """Reemplaza a time dentro de chat.py: el tiempo solo avanza cuando la prueba lo dice."""
+
+    def __init__(self):
+        self.ahora = 1000.0
+
+    def monotonic(self):
+        return self.ahora
+
+
+@pytest.fixture
+def gemini_con_reloj(monkeypatch):
+    """gemini_con_reloj(*guion, segundos_por_intento=0) pone un Gemini falso y un reloj falso.
+
+    Cada elemento del guion es una excepción (que se lanza) o un texto (que se responde). Devuelve lo que pasó:
+    el límite de cada intento (en ms), las pausas y cuántos segundos pasaron en total.
+    """
+    copia = obtener_configuracion().model_copy(update={"gemini_api_key": SecretStr(CLAVE_FALSA)})
+    monkeypatch.setattr(chat, "obtener_configuracion", lambda: copia)
+    reloj = RelojFalso()
+    monkeypatch.setattr(chat, "time", reloj)
+    registro = type("Registro", (), {})()
+    registro.limites_ms, registro.pausas = [], []
+    registro.transcurrido = lambda: reloj.ahora - 1000.0
+
+    def pausar(segundos):
+        registro.pausas.append(segundos)
+        reloj.ahora += segundos
+
+    monkeypatch.setattr(chat.ia, "_pausar", pausar)
+
+    def poner(*guion, segundos_por_intento=0.0):
+        pendientes = list(guion)
+
+        class ClienteFalso:
+            def __init__(self, api_key, http_options):
+                assert http_options.retry_options.attempts == 1  # el SDK no reintenta por su cuenta
+                registro.limites_ms.append(http_options.timeout)
+                self.models = self
+
+            def generate_content(self, **kwargs):
+                # Un intento nunca dura más que su límite: si tardara más, se cortaría ahí.
+                reloj.ahora += min(segundos_por_intento, registro.limites_ms[-1] / 1000)
+                resultado = pendientes.pop(0)
+                if isinstance(resultado, Exception):
+                    raise resultado
+                return type("Respuesta", (), {"text": resultado})()
+
+        monkeypatch.setattr(chat.genai, "Client", ClienteFalso)
+        return registro
+
+    return poner
+
+
+def test_un_503_se_reintenta_una_vez_y_responde(gemini_con_reloj):
+    registro = gemini_con_reloj(falla_503(), "Aquí tienes *Marianela*.")
+
+    assert chat.conversar([("user", "hola")], "catálogo") == "Aquí tienes *Marianela*."
+    assert len(registro.limites_ms) == 2
+    assert registro.pausas == [chat.ia.SEGUNDOS_DE_PAUSA]
+
+
+def test_los_dos_intentos_y_la_pausa_juntos_no_pasan_de_20_segundos(gemini_con_reloj):
+    # El primer intento tarda 10 s y falla; el segundo solo tiene lo que queda (9 s) y se le acaba.
+    registro = gemini_con_reloj(falla_503(), falla_503(), segundos_por_intento=10)
+
+    with pytest.raises(chat.ErrorDelProveedorIA) as error:
+        chat.conversar([("user", "hola")], "catálogo")
+
+    assert error.value.codigo == 502
+    assert registro.limites_ms[0] == chat.SEGUNDOS_LIMITE * 1000
+    assert registro.limites_ms[1] <= (chat.SEGUNDOS_LIMITE - 10 - chat.ia.SEGUNDOS_DE_PAUSA) * 1000
+    assert registro.transcurrido() <= chat.SEGUNDOS_LIMITE
+
+
+def test_si_no_queda_tiempo_para_otro_intento_no_se_reintenta(gemini_con_reloj):
+    registro = gemini_con_reloj(falla_503(), segundos_por_intento=16)
+
+    with pytest.raises(chat.ErrorDelProveedorIA) as error:
+        chat.conversar([("user", "hola")], "catálogo")
+
+    assert error.value.codigo == 502
+    assert len(registro.limites_ms) == 1 and registro.pausas == []
+
+
+@pytest.mark.parametrize("falla, codigo", [
+    (errores_de_gemini.ClientError(429, {"error": {"code": 429, "message": "cuota", "status": "X"}}), 429),
+    (httpx2.ReadTimeout("tardó"), 504),
+    (httpx2.ConnectError("sin red"), 502),
+], ids=["429", "tiempo-agotado", "sin-red"])
+def test_lo_que_no_es_pasajero_no_se_reintenta(gemini_con_reloj, falla, codigo):
+    registro = gemini_con_reloj(falla)
+
+    with pytest.raises(chat.ErrorDelProveedorIA) as error:
+        chat.conversar([("user", "hola")], "catálogo")
+
+    assert error.value.codigo == codigo
+    assert len(registro.limites_ms) == 1 and registro.pausas == []
+
+
+def test_un_gemini_que_no_contesta_responde_504_sin_pasar_del_limite(monkeypatch):
+    """Con tiempo de verdad: aunque el SDK no corte la petición, la respuesta llega a tiempo."""
+    copia = obtener_configuracion().model_copy(update={"gemini_api_key": SecretStr(CLAVE_FALSA)})
+    monkeypatch.setattr(chat, "obtener_configuracion", lambda: copia)
+    monkeypatch.setattr(chat, "SEGUNDOS_LIMITE", 0.5)
+    soltar = threading.Event()
+
+    class ClienteQueNoContesta:
+        def __init__(self, **kwargs):
+            self.models = self
+
+        def generate_content(self, **kwargs):
+            soltar.wait(5)  # un Gemini colgado, que el timeout del SDK no cortó
+            return type("Respuesta", (), {"text": "tarde"})()
+
+    monkeypatch.setattr(chat.genai, "Client", ClienteQueNoContesta)
+    inicio = time.perf_counter()
+    try:
+        with pytest.raises(chat.ErrorDelProveedorIA) as error:
+            chat.conversar([("user", "hola")], "catálogo")
+    finally:
+        soltar.set()  # el hilo de la prueba termina enseguida
+
+    assert (error.value.codigo, error.value.mensaje) == (504, chat.ia.MENSAJE_TIEMPO_AGOTADO)
+    assert time.perf_counter() - inicio < 1.5
