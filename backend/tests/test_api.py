@@ -2,9 +2,10 @@ import math
 
 import pytest
 
+from app import api
 from app.catalogo import Catalogo
-from app.modelos import Autor, Libro
-from app.seguridad import hashear, verificar_contrasena
+from app.modelos import Autor, Bibliotecario, Libro
+from app.seguridad import HASH_PARA_CORREOS_QUE_NO_EXISTEN, hashear, verificar_contrasena
 
 LIBRO_VALIDO = {"nombre": "Balún Canán", "autor_id": 1, "editorial_id": 1}
 
@@ -52,8 +53,66 @@ def libro_nuevo(cliente, encabezado_con_token, sesion_de_prueba):
     datos = {**LIBRO_VALIDO, "nombre": "Libro de prueba para dar de baja"}
     respuesta = cliente.post("/libros", json=datos, headers=encabezado_con_token)
     assert respuesta.status_code == 201, respuesta.text
-    # POST /libros responde sin el id (response_model=LibroCrear): se busca en la base, dentro de la misma transacción.
-    return sesion_de_prueba.query(Libro).filter_by(nombre=datos["nombre"]).one().id
+    # El id de la respuesta es el que quedó en la base (dentro de la misma transacción).
+    assert respuesta.json()["id"] == sesion_de_prueba.query(Libro).filter_by(nombre=datos["nombre"]).one().id
+    return respuesta.json()["id"]
+
+
+def test_crear_libro_devuelve_su_id_y_lo_que_se_mando(cliente, encabezado_con_token, sesion_de_prueba):
+    respuesta = cliente.post("/libros", json=LIBRO_VALIDO, headers=encabezado_con_token)
+
+    assert respuesta.status_code == 201
+    cuerpo = respuesta.json()
+    assert cuerpo == {**LIBRO_VALIDO, "id": cuerpo["id"]}
+    assert sesion_de_prueba.get(Libro, cuerpo["id"]).nombre == LIBRO_VALIDO["nombre"]
+    assert cliente.get(f"/libros/{cuerpo['id']}").json()["nombre"] == LIBRO_VALIDO["nombre"]
+
+
+def test_actualizar_libro_devuelve_su_id_y_los_datos_nuevos(cliente, encabezado_con_token, libro_nuevo):
+    cambios = {**LIBRO_VALIDO, "nombre": "Libro de prueba con otro nombre"}
+
+    respuesta = cliente.put(f"/libros/{libro_nuevo}", json=cambios, headers=encabezado_con_token)
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == {**cambios, "id": libro_nuevo}
+    assert cliente.get(f"/libros/{libro_nuevo}").json()["nombre"] == cambios["nombre"]
+
+
+def test_login_con_correo_que_no_existe_verifica_igual_contra_el_hash_fijo(cliente, monkeypatch):
+    """Para que tarde lo mismo que con un correo que sí existe: también pasa por bcrypt."""
+    verificados = []
+
+    def verificar_y_anotar(contrasena, hash_guardado):
+        verificados.append(hash_guardado)
+        return verificar_contrasena(contrasena, hash_guardado)
+
+    monkeypatch.setattr(api, "verificar_contrasena", verificar_y_anotar)
+
+    respuesta = cliente.post("/login", data={"username": "nadie@ejemplo.com", "password": "lo-que-sea"})
+
+    assert respuesta.status_code == 401
+    assert respuesta.json() == {"detail": "Correo o contraseña incorrectos"}  # el mismo mensaje que con otra contraseña
+    assert verificados == [HASH_PARA_CORREOS_QUE_NO_EXISTEN]
+
+
+def test_el_hash_fijo_cuesta_lo_mismo_que_el_de_la_bibliotecaria(sesion_de_prueba, credenciales_de_ximena):
+    ximena = sesion_de_prueba.query(Bibliotecario).filter_by(correo=credenciales_de_ximena["username"]).one()
+
+    # "$2b$12$": algoritmo y costo de bcrypt. Con el mismo costo, verificar tarda lo mismo.
+    assert HASH_PARA_CORREOS_QUE_NO_EXISTEN[:7] == ximena.contrasena_hash[:7]
+    assert not verificar_contrasena(credenciales_de_ximena["password"], HASH_PARA_CORREOS_QUE_NO_EXISTEN)
+
+
+@pytest.mark.parametrize("parametros, campo", [
+    ({"limit": 0}, "limit"),
+    ({"limit": 101}, "limit"),
+    ({"skip": -1}, "skip"),
+], ids=["limit-0", "limit-101", "skip-menos-1"])
+def test_libros_con_limit_o_skip_fuera_de_rango_responde_422(cliente, parametros, campo):
+    respuesta = cliente.get("/libros", params=parametros)
+
+    assert respuesta.status_code == 422
+    assert [error["loc"] for error in respuesta.json()["detail"]] == [["query", campo]]
 
 
 def prestar_y_devolver(cliente, encabezado, libro_id, veces):

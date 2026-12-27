@@ -10,12 +10,14 @@ from app import chat, ia, portadas, rutas_prestamos
 from app.basedatos import obtener_sesion
 from app.catalogo import Catalogo, filtro_por_titulo
 from app.esquemas import (
-    AutorLeer, EditorialLeer, LibroLeer, LibroCrear, LibrosActualizar, RecomendacionLeer,
+    AutorLeer, EditorialLeer, LibroCrear, LibroGuardado, LibroLeer, LibrosActualizar, RecomendacionLeer,
     RecomendacionPedir, Token,
 )
 from app.excepciones import ErrorAlDescargarPortada, ErrorDelProveedorIA, LibroNoEncontradoError
-from app.modelos import Autor, Editorial, Libro, Bibliotecario
-from app.seguridad import bibliotecario_actual, crear_token, verificar_contrasena
+from app.modelos import Autor, Bibliotecario, Editorial, Libro
+from app.seguridad import (
+    HASH_PARA_CORREOS_QUE_NO_EXISTEN, bibliotecario_actual, crear_token, verificar_contrasena,
+)
 
 
 app = FastAPI(title="Biblioteca Inadaptados", version="0.1.1")
@@ -26,42 +28,53 @@ gafete = [Depends(bibliotecario_actual)]
 # GET /libros dice en este encabezado cuántos libros hay en total (con el filtro, sin el recorte).
 ENCABEZADO_TOTAL = "X-Total-Libros"
 
+
 def buscar_libro(libro_id: int, sesion: Session) -> Libro:
     try:
         return Catalogo(sesion).buscar(libro_id)
     except LibroNoEncontradoError as error:
         raise HTTPException(status_code=404, detail=str(error))
 
-def revisar_referencias(datos: LibroCrear, sesion: Session)-> None:
-    if sesion.get(Autor,datos.autor_id) is None:
+
+def revisar_referencias(datos: LibroCrear, sesion: Session) -> None:
+    if sesion.get(Autor, datos.autor_id) is None:
         raise HTTPException(status_code=400, detail=f"No existe un autor con ese id: {datos.autor_id}")
-    if sesion.get(Editorial,datos.editorial_id) is None:
+    if sesion.get(Editorial, datos.editorial_id) is None:
         raise HTTPException(status_code=400, detail=f"No existe una editorial con ese id {datos.editorial_id}")
+
 
 # "/" queda libre para el front; la comprobación de que la API responde vive aquí.
 @app.get("/salud")
 def salud():
-    return {"mensaje":"Biblioteca Inadaptados, en línea"}
+    return {"mensaje": "Biblioteca Inadaptados, en línea"}
+
 
 # Ordenados por id, como los demás listados de la API. El front los ordena por nombre para sus listas.
 @app.get("/autores", response_model=list[AutorLeer])
 def listar_autores(sesion: Session = Depends(obtener_sesion)):
     return sesion.query(Autor).order_by(Autor.id).all()
 
+
 @app.get("/editoriales", response_model=list[EditorialLeer])
 def listar_editoriales(sesion: Session = Depends(obtener_sesion)):
     return sesion.query(Editorial).order_by(Editorial.id).all()
 
-@app.post("/login", response_model= Token)
+
+@app.post("/login", response_model=Token)
 def login(
-    formulario:OAuth2PasswordRequestForm= Depends(),
-    sesion: Session = Depends(obtener_sesion)
+    formulario: OAuth2PasswordRequestForm = Depends(),
+    sesion: Session = Depends(obtener_sesion),
 ):
     bibliotecario = sesion.query(Bibliotecario).filter_by(correo=formulario.username).first()
-    if bibliotecario is None or not verificar_contrasena(formulario.password, bibliotecario.contrasena_hash):
-        raise HTTPException(status_code=401,detail="Correo o contraseña incorrectos")
+    if bibliotecario is None:
+        # Se verifica igual, contra un hash fijo, para que un correo sin cuenta tarde lo mismo en responder.
+        verificar_contrasena(formulario.password, HASH_PARA_CORREOS_QUE_NO_EXISTEN)
+        raise HTTPException(status_code=401, detail="Correo o contraseña incorrectos")
+    if not verificar_contrasena(formulario.password, bibliotecario.contrasena_hash):
+        raise HTTPException(status_code=401, detail="Correo o contraseña incorrectos")
 
     return Token(access_token=crear_token(bibliotecario.correo))
+
 
 @app.get("/libros", response_model=list[LibroLeer])
 def listar_libros(
@@ -83,16 +96,19 @@ def listar_libros(
     # El filtro va antes del recorte: la tanda se toma de los libros ya filtrados.
     return consulta.offset(skip).limit(limit).all()
 
+
 @app.get("/libros/{libro_id}", response_model=LibroLeer)
 def ver_libro(libro_id: int, sesion: Session = Depends(obtener_sesion)):
     return buscar_libro(libro_id, sesion)
 
-@app.post("/libros", response_model=LibroCrear, status_code=201, dependencies=gafete)
-def crear_libro(datos:LibroCrear, sesion: Session= Depends(obtener_sesion)):
+
+@app.post("/libros", response_model=LibroGuardado, status_code=201, dependencies=gafete)
+def crear_libro(datos: LibroCrear, sesion: Session = Depends(obtener_sesion)):
     revisar_referencias(datos, sesion)
     return Catalogo(sesion).agregar_libro(**datos.model_dump())
 
-@app.put("/libros/{libro_id}", response_model=LibrosActualizar, dependencies=gafete)
+
+@app.put("/libros/{libro_id}", response_model=LibroGuardado, dependencies=gafete)
 def actualizar_libro(libro_id: int, datos: LibrosActualizar, sesion: Session = Depends(obtener_sesion)):
     libro = buscar_libro(libro_id, sesion)
     revisar_referencias(datos, sesion)
@@ -101,9 +117,11 @@ def actualizar_libro(libro_id: int, datos: LibrosActualizar, sesion: Session = D
     sesion.commit()
     return libro
 
+
 def mensaje_libro_con_prestamos(libro_id: int, cuantos: int) -> str:
     """El 409 al borrar un libro que tiene préstamos (devueltos o no): «tiene 1 préstamo», «tiene 2 préstamos»."""
     return f"El libro {libro_id} tiene {cuantos} {'préstamo' if cuantos == 1 else 'préstamos'}"
+
 
 @app.delete("/libros/{libro_id}", status_code=204, dependencies=gafete)
 def borrar_libro(libro_id: int, sesion: Session = Depends(obtener_sesion)):
@@ -114,9 +132,12 @@ def borrar_libro(libro_id: int, sesion: Session = Depends(obtener_sesion)):
     sesion.commit()
 
 
+# ---------- Recomendador del mostrador (app/ia.py) ----------
+
 def obtener_recomendador():
     """La función que recomienda. Es una dependencia para que las pruebas la cambien por una falsa."""
     return ia.recomendar
+
 
 @app.post("/recomendaciones", response_model=list[RecomendacionLeer], dependencies=gafete)
 def recomendar_libros(
@@ -166,6 +187,7 @@ app.include_router(rutas_prestamos.router)
 def obtener_buscador_de_portadas():
     """La función que trae portadas. Es una dependencia para que las pruebas no salgan a internet."""
     return portadas.obtener_portada
+
 
 @app.get("/portadas/{isbn}", response_class=FileResponse)
 def ver_portada(

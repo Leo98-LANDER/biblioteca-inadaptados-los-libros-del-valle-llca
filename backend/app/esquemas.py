@@ -52,6 +52,14 @@ class LibroCrear(BaseModel):
 class LibrosActualizar(LibroCrear):
     pass
 
+
+class LibroGuardado(LibroCrear):
+    """Lo que responden POST y PUT /libros: lo que se mandó, más el id del libro."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"

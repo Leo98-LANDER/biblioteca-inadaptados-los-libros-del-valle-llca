@@ -51,12 +51,6 @@ class Catalogo:
         self._sesion.commit()
         return libro
 
-    def listar_libros(self):
-        libros_list = []
-        for libro in self._sesion.query(Libro).order_by(Libro.id).all():
-            libros_list.append(libro.mostrar())
-        return libros_list
-
     def buscar(self, libro_id):
         libro = self._sesion.get(Libro, libro_id)
         if libro is None:
