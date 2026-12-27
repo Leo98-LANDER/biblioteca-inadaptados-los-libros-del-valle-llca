@@ -1,4 +1,4 @@
-# Biblioteca Inadaptados: los libros del valle
+# Biblioteca Inadaptados: Los Libros del Valle
 
 Proyecto escolar del curso de Programación Orientada a Objetos de Instituto Inadaptados. Es la API y el sitio web
 de una biblioteca: el catálogo de 200 clásicos, los lectores, los préstamos y las devoluciones, y un asistente,
