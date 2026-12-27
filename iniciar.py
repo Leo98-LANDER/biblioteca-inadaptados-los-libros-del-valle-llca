@@ -95,7 +95,7 @@ def preparar_env() -> bool:
         "\nCreé backend/.env a partir de backend/.env.example, con una CLAVE_SECRETA aleatoria.\n"
         "Revísalo antes de seguir: pon la contraseña de tu PostgreSQL en URL_BASE_DE_DATOS y en\n"
         "URL_BASE_DE_PRUEBAS, elige el CORREO_BIBLIOTECARIA y cambia la CONTRASENA_BIBLIOTECARIA (con\n"
-        "la de ejemplo no arranca) y, si tienes una, pega tu GEMINI_API_KEY. Luego vuelve a correr:\n\n    {orden}\n"
+        f"la de ejemplo no arranca) y, si tienes una, pega tu GEMINI_API_KEY. Luego vuelve a correr:\n\n    {orden}\n"
     )
     return False
 

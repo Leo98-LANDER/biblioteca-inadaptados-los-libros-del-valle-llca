@@ -161,3 +161,23 @@ def test_desde_cero_solo_prepara_la_base_si_confirman(intentos, puerto_desocupad
     else:
         assert codigo == 1
         assert intentos == []
+
+
+# ---------- La primera vez: el .env ----------
+
+def test_la_primera_vez_crea_el_env_con_una_clave_aleatoria_y_dice_que_volver_a_correr(tmp_path, monkeypatch, capsys):
+    env = tmp_path / ".env"
+    monkeypatch.setattr(iniciar, "ARCHIVO_ENV", env)  # el .env de verdad no se toca
+
+    assert iniciar.preparar_env() is False
+
+    contenido = env.read_text(encoding="utf-8")
+    clave = next(linea.split("=", 1)[1] for linea in contenido.splitlines() if linea.startswith("CLAVE_SECRETA="))
+    assert len(clave) >= 32 and clave not in iniciar.ARCHIVO_ENV_EJEMPLO.read_text(encoding="utf-8")
+    salida = capsys.readouterr().out
+    assert "Luego vuelve a correr:" in salida
+    assert ("py iniciar.py" if iniciar.sys.platform == "win32" else "python3 iniciar.py") in salida
+    assert "{" not in salida  # ningún marcador sin llenar, como el {orden} de antes
+
+    assert iniciar.preparar_env() is True  # la segunda vez ya existe y no lo cambia
+    assert env.read_text(encoding="utf-8") == contenido
