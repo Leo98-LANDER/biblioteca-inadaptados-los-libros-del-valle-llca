@@ -19,7 +19,7 @@ target_metadata = Base.metadata
 
 # La URL sale de backend/.env, nunca de alembic.ini. No se pasa por config.set_main_option
 # porque ahí un "%" en la contraseña se interpretaría como sustitución de configparser.
-URL_BASE_DE_DATOS = obtener_configuracion().url_base_de_datos
+URL_BASE_DE_DATOS = obtener_configuracion().url_base_de_datos.get_secret_value()
 
 
 def run_migrations_offline() -> None:

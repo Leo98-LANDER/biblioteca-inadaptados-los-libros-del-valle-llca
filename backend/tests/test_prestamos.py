@@ -644,7 +644,7 @@ def test_dos_devoluciones_simultaneas_solo_cuentan_una(mostrador_real):
 
 def test_la_migracion_sube_baja_y_vuelve_a_subir():
     """En una base temporal: upgrade → downgrade → upgrade, y que los modelos coincidan con la migración."""
-    url = make_url(obtener_configuracion().url_base_de_pruebas)
+    url = make_url(obtener_configuracion().url_base_de_pruebas.get_secret_value())
     url_temporal = url.set(database=f"{url.database}_migraciones").render_as_string(hide_password=False)
     entorno = {**os.environ, "URL_BASE_DE_DATOS": url_temporal, "PYTHONIOENCODING": "utf-8"}
 

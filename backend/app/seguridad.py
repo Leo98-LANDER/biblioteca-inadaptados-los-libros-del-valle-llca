@@ -1,3 +1,4 @@
+import secrets
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
@@ -23,6 +24,11 @@ def hashear(contrasena:str) -> str:
 
 def verificar_contrasena(contrasena:str, hash_guardado:str) -> bool:
     return bcrypt.checkpw(contrasena.encode(),hash_guardado.encode())
+
+# Si el correo no existe, /login igual verifica la contraseña contra este hash: así tarda lo mismo que con un
+# correo que sí existe, y por el tiempo no se puede averiguar qué correos tienen cuenta. Se hashea al arrancar
+# una contraseña aleatoria que nadie conoce, con el mismo costo que los hashes guardados (hashear()).
+HASH_PARA_CORREOS_QUE_NO_EXISTEN = hashear(secrets.token_urlsafe(32))
 
 def crear_token(correo:str) -> str:
     vence = datetime.now(timezone.utc) + timedelta(minutes=MINUTOS_VIGENCIA)

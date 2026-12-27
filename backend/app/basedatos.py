@@ -4,7 +4,7 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from app.config import obtener_configuracion
 
-motor = create_engine(obtener_configuracion().url_base_de_datos)
+motor = create_engine(obtener_configuracion().url_base_de_datos.get_secret_value())
 Sesion = sessionmaker(bind=motor)
 
 

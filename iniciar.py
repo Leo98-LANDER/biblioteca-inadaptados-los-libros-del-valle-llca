@@ -91,8 +91,8 @@ def preparar_env() -> bool:
     print(
         "\nCreé backend/.env a partir de backend/.env.example, con una CLAVE_SECRETA aleatoria.\n"
         "Revísalo antes de seguir: pon la contraseña de tu PostgreSQL en URL_BASE_DE_DATOS y en\n"
-        "URL_BASE_DE_PRUEBAS, elige el CORREO_BIBLIOTECARIA y la CONTRASENA_BIBLIOTECARIA y, si tienes\n"
-        f"una, pega tu GEMINI_API_KEY. Luego vuelve a correr:\n\n    {orden}\n"
+        "URL_BASE_DE_PRUEBAS, elige el CORREO_BIBLIOTECARIA y cambia la CONTRASENA_BIBLIOTECARIA (con\n"
+        "la de ejemplo no arranca) y, si tienes una, pega tu GEMINI_API_KEY. Luego vuelve a correr:\n\n    {orden}\n"
     )
     return False
 
@@ -128,7 +128,7 @@ def preparar_base(configuracion, desde_cero: bool) -> None:
     from app.basedatos import Sesion, borrar_base, crear_base_si_no_existe
     from semilla import sembrar
 
-    url = configuracion.url_base_de_datos
+    url = configuracion.url_base_de_datos.get_secret_value()
     nombre = make_url(url).database
     try:
         if desde_cero:
@@ -203,7 +203,7 @@ def main() -> int:
     if argumentos.desde_cero:
         from sqlalchemy.engine import make_url
 
-        if not confirmar_borrado(make_url(configuracion.url_base_de_datos).database):
+        if not confirmar_borrado(make_url(configuracion.url_base_de_datos.get_secret_value()).database):
             print("Cancelado; no se borró nada.")
             return 1
 

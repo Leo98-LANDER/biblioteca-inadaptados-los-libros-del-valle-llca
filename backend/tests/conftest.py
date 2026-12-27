@@ -15,9 +15,9 @@ from app.config import Configuracion
 # crea al importarse, con la URL_BASE_DE_DATOS que haya en ese momento. Una variable de entorno
 # tiene prioridad sobre .env, así que aquí la apuntamos a la base de pruebas.
 _configuracion = Configuracion()
-if _configuracion.url_base_de_pruebas == _configuracion.url_base_de_datos:
+if _configuracion.url_base_de_pruebas.get_secret_value() == _configuracion.url_base_de_datos.get_secret_value():
     raise RuntimeError("URL_BASE_DE_PRUEBAS tiene que ser distinta de URL_BASE_DE_DATOS en .env")
-os.environ["URL_BASE_DE_DATOS"] = _configuracion.url_base_de_pruebas
+os.environ["URL_BASE_DE_DATOS"] = _configuracion.url_base_de_pruebas.get_secret_value()
 
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
@@ -34,7 +34,7 @@ RAIZ_BACKEND = Path(__file__).resolve().parent.parent
 @pytest.fixture(scope="session", autouse=True)
 def base_de_pruebas():
     """Crea la base de pruebas si no existe, la migra y la siembra si está vacía."""
-    crear_base_si_no_existe(_configuracion.url_base_de_pruebas)
+    crear_base_si_no_existe(_configuracion.url_base_de_pruebas.get_secret_value())
     command.upgrade(Config(str(RAIZ_BACKEND / "alembic.ini")), "head")
     with Sesion() as sesion:
         sembrar(sesion)

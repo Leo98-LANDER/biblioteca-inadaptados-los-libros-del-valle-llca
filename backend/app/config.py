@@ -15,6 +15,9 @@ MODELO_GEMINI_POR_OMISION = "gemini-3.5-flash-lite"
 # Claves que circulan en el material de la clase y en .env.example: cualquiera las conoce, así que con
 # ellas cualquiera podría firmar un token. Se rechazan aunque sean largas.
 CLAVES_DE_EJEMPLO = ("cambia-esta-clave-antes-de-usarla-en-serio", "cambia-esta-clave")
+# La contraseña de la bibliotecaria que trae .env.example: está en el repositorio, así que cualquiera podría
+# iniciar sesión con ella. También se rechaza.
+CONTRASENAS_DE_EJEMPLO = ("cambia-esta-contrasena",)
 COMO_GENERAR_LA_CLAVE = 'python -c "import secrets; print(secrets.token_urlsafe(48))"'
 
 # Lo que se le dice a quien arranca el servidor cuando una variable de backend/.env no sirve.
@@ -43,6 +46,8 @@ class ErrorDeConfiguracion(Exception):
             lineas.append(f"  - {variable}: {texto}")
             if variable == "CLAVE_SECRETA":
                 lineas.append(f"    Genera una propia con:  {COMO_GENERAR_LA_CLAVE}")
+            if variable == "CONTRASENA_BIBLIOTECARIA" and problema["type"] == "value_error":
+                lineas.append("    Cámbiala en backend/.env antes de iniciar: es con la que la bibliotecaria entra a El Concilio.")
         super().__init__("\n".join(lineas))
 
 
@@ -51,8 +56,9 @@ class Configuracion(BaseSettings):
     # mayúsculas de minúsculas. Una variable desconocida en .env es un error: así se detectan erratas.
     model_config = SettingsConfigDict(env_file=RUTA_ENV, env_file_encoding="utf-8")
 
-    url_base_de_datos: str
-    url_base_de_pruebas: str
+    # Las URL llevan la contraseña de PostgreSQL: SecretStr para que no salgan al imprimir la configuración.
+    url_base_de_datos: SecretStr
+    url_base_de_pruebas: SecretStr
     clave_secreta: SecretStr = Field(min_length=32)
     minutos_vigencia: int = Field(default=30, ge=1)
     correo_bibliotecaria: str
@@ -66,6 +72,13 @@ class Configuracion(BaseSettings):
     def no_es_una_clave_de_ejemplo(cls, valor: SecretStr) -> SecretStr:
         if valor.get_secret_value().strip().lower() in CLAVES_DE_EJEMPLO:
             raise ValueError("es una clave de ejemplo que cualquiera conoce: pon una aleatoria")
+        return valor
+
+    @field_validator("contrasena_bibliotecaria")
+    @classmethod
+    def no_es_la_contrasena_de_ejemplo(cls, valor: SecretStr) -> SecretStr:
+        if valor.get_secret_value().strip().lower() in CONTRASENAS_DE_EJEMPLO:
+            raise ValueError("es la contraseña de ejemplo de .env.example, que cualquiera conoce: pon una propia")
         return valor
 
     @field_validator("modelo_gemini")

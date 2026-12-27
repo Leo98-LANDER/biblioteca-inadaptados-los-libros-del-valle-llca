@@ -2,9 +2,11 @@
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from dotenv import dotenv_values
 from jose import jwt
+from pydantic import SecretStr
 
-from app.config import CLAVES_DE_EJEMPLO, ErrorDeConfiguracion, leer_configuracion
+from app.config import CLAVES_DE_EJEMPLO, CONTRASENAS_DE_EJEMPLO, RUTA_ENV, ErrorDeConfiguracion, leer_configuracion
 from app.modelos import Bibliotecario
 from app.seguridad import ALGORITMO, CLAVE_SECRETA, crear_token, verificar_contrasena
 
@@ -108,3 +110,41 @@ def test_un_token_que_no_sirve_responde_401_y_no_500(cliente, credenciales_de_xi
 
     assert respuesta.status_code == 401, caso
     assert respuesta.json() == {"detail": "Token inválido o vencido"}, caso
+
+
+# ---------- La contraseña de ejemplo de la bibliotecaria ----------
+
+@pytest.mark.parametrize("contrasena", [*CONTRASENAS_DE_EJEMPLO, " CAMBIA-ESTA-CONTRASENA "])
+def test_la_contrasena_de_ejemplo_de_la_bibliotecaria_no_arranca_y_explica_que_hay_que_cambiarla(leer, contrasena):
+    with pytest.raises(ErrorDeConfiguracion) as error:
+        leer(clave_secreta=CLAVE_DE_PRUEBA, contrasena_bibliotecaria=contrasena)
+
+    mensaje = str(error.value)
+    assert "CONTRASENA_BIBLIOTECARIA: es la contraseña de ejemplo de .env.example" in mensaje
+    assert "Cámbiala en backend/.env antes de iniciar" in mensaje
+    assert contrasena.strip().lower() not in mensaje.lower()  # el mensaje nunca repite la contraseña
+    assert error.value.__suppress_context__
+
+
+def test_la_contrasena_de_env_example_es_una_de_las_que_se_rechazan():
+    """Si alguien cambia la plantilla, esta prueba recuerda agregar la nueva a CONTRASENAS_DE_EJEMPLO."""
+    plantilla = dotenv_values(RUTA_ENV.with_name(".env.example"))
+
+    assert plantilla["CONTRASENA_BIBLIOTECARIA"].strip().lower() in CONTRASENAS_DE_EJEMPLO
+
+
+def test_una_contrasena_propia_si_arranca(leer):
+    configuracion = leer(clave_secreta=CLAVE_DE_PRUEBA, contrasena_bibliotecaria="una-contrasena-propia")
+
+    assert configuracion.contrasena_bibliotecaria.get_secret_value() == "una-contrasena-propia"
+
+
+# ---------- Las URL de las bases ----------
+
+def test_las_urls_de_las_bases_son_secretas_y_no_salen_al_imprimir_la_configuracion(leer):
+    configuracion = leer(clave_secreta=CLAVE_DE_PRUEBA)
+
+    assert isinstance(configuracion.url_base_de_datos, SecretStr)
+    assert isinstance(configuracion.url_base_de_pruebas, SecretStr)
+    assert configuracion.url_base_de_datos.get_secret_value() == "postgresql://u:p@localhost/a"
+    assert "u:p@" not in repr(configuracion) + str(configuracion)
