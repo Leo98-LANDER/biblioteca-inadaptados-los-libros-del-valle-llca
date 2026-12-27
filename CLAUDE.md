@@ -7,11 +7,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 `iniciar.py` (en la raíz) es el punto de entrada: crea `backend/.venv` e instala
 `requirements.txt` si cambió (guarda un sha256 en `.venv/requisitos_instalados.sha256`), se vuelve a
 ejecutar con el Python de `.venv`, crea `backend/.env` desde `.env.example` si falta, crea la base,
-migra, siembra (y agrega los clásicos que falten) y levanta uvicorn en 127.0.0.1:8000.
+migra, siembra (y agrega los clásicos que falten) y levanta uvicorn en 127.0.0.1:8000 (o en `--puerto`).
+Antes de crear o borrar la base revisa que el puerto esté libre (`puerto_libre`); si no, lo explica y sale con 1 sin
+tocar la base ni imprimir la dirección. `tests/test_iniciar.py` lo prueba sin ninguna base (todo lo de PostgreSQL es falso).
 
 ```powershell
 py iniciar.py                                # todo lo de arriba (en Windows; `python` puede ser el acceso de la Store)
-py iniciar.py --desde-cero                   # además borra y recrea la base de desarrollo (pide confirmación)
+py iniciar.py --desde-cero                   # además borra y recrea la base de desarrollo (pide confirmación: si o sí)
+py iniciar.py --puerto 8001                  # otro puerto, de 1 a 65535 (por omisión 8000); se combina con --desde-cero
 ```
 
 El resto de los comandos se corre desde `backend/` con `backend\.venv` activado; `pytest.ini`,
@@ -38,7 +41,9 @@ Una variable desconocida en `.env` es un error (para detectar erratas). Se obtie
 dos URL de las bases (llevan la contraseña de PostgreSQL): hay que usar `.get_secret_value()` (así lo hacen
 `basedatos.py`, `alembic/env.py`, `conftest.py` e `iniciar.py`). Ningún otro módulo lee `.env` ni `os.environ`.
 `CLAVE_SECRETA` no tiene valor por omisión, necesita 32 caracteres o más y no puede ser una de `CLAVES_DE_EJEMPLO`;
-`CONTRASENA_BIBLIOTECARIA` no puede ser una de `CONTRASENAS_DE_EJEMPLO` (la de `.env.example`, sin importar mayúsculas
+`CONTRASENA_BIBLIOTECARIA` no puede pasar de `MAXIMO_BYTES_CONTRASENA` (72 bytes en UTF-8, el límite de bcrypt 5, que
+lanza `ValueError` con más; `seguridad.verificar_contrasena` responde `False` sin llamarlo así) ni ser una de
+`CONTRASENAS_DE_EJEMPLO` (la de `.env.example`, sin importar mayúsculas
 ni espacios; si cambias la plantilla, `test_seguridad.py` te recuerda agregarla). Si algo de `.env` no sirve,
 `leer_configuracion()` lanza `ErrorDeConfiguracion`: un mensaje en español que dice qué variable falla y cómo generar
 la clave, sin mostrar ningún valor (oculta el error de Pydantic, que sí los repite). `iniciar.py` lo imprime y sale.
@@ -93,7 +98,10 @@ pone `alembic.ini` (`prepend_sys_path = %(here)s`) y lo pone uvicorn cuando se c
   importa.
 - **`app/esquemas.py`**: los modelos de Pydantic de entrada y salida de la API (`LibroCrear`, `LibroLeer`,
   `LibrosActualizar`, `LibroGuardado` (lo que responden POST y PUT `/libros`: lo mandado más el `id`), `Token`, y los de lectores y préstamos: `LectorCrear`, `LectorEnLista`, `LectorDetalle`,
-  `PrestamoPedir` y `PrestamoLeer`). `PrestamoPedir` tiene `extra="forbid"`: el plazo no se elige, así que mandar
+  `PrestamoPedir` y `PrestamoLeer`). Los textos que se guardan (nombre del libro, nombre y dirección del lector) pasan por
+  `_revisar_texto`: sin caracteres nulos (PostgreSQL no los acepta; sin esto era un 500) y no solo espacios. Las
+  búsquedas `?titulo=` y `?nombre=` usan `BUSQUEDA_SIN_NULOS`, y todo `skip` tiene `le=MAXIMO_SKIP` (1 000 000): un número
+  que no cabe en BIGINT también era un 500. `PrestamoPedir` tiene `extra="forbid"`: el plazo no se elige, así que mandar
   `fecha_entrega` es un 422.
 - **`app/catalogo.py`**: `CATEGORIAS` y `NIVELES_DE_LECTURA` (los valores válidos del catálogo), y la clase
   `Catalogo`, la capa de lógica de negocio sobre una sesión. Lanza

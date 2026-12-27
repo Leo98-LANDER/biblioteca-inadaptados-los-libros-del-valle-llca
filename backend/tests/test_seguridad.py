@@ -8,7 +8,7 @@ from pydantic import SecretStr
 
 from app.config import CLAVES_DE_EJEMPLO, CONTRASENAS_DE_EJEMPLO, RUTA_ENV, ErrorDeConfiguracion, leer_configuracion
 from app.modelos import Bibliotecario
-from app.seguridad import ALGORITMO, CLAVE_SECRETA, crear_token, verificar_contrasena
+from app.seguridad import ALGORITMO, CLAVE_SECRETA, crear_token, hashear, verificar_contrasena
 
 LIBRO = {"nombre": "Balún Canán", "autor_id": 1, "editorial_id": 1}
 # Una clave válida solo para estas pruebas (no es la del .env).
@@ -148,3 +148,26 @@ def test_las_urls_de_las_bases_son_secretas_y_no_salen_al_imprimir_la_configurac
     assert isinstance(configuracion.url_base_de_pruebas, SecretStr)
     assert configuracion.url_base_de_datos.get_secret_value() == "postgresql://u:p@localhost/a"
     assert "u:p@" not in repr(configuracion) + str(configuracion)
+
+
+# ---------- La contraseña de la bibliotecaria y el límite de bcrypt ----------
+
+@pytest.mark.parametrize("contrasena", ["x" * 73, "ñ" * 37, "contraseña-" * 7], ids=["73-bytes", "37-enes", "con-enes"])
+def test_una_contrasena_de_mas_de_72_bytes_no_arranca_y_explica_por_que(leer, contrasena):
+    assert len(contrasena.encode("utf-8")) > 72
+
+    with pytest.raises(ErrorDeConfiguracion) as error:
+        leer(clave_secreta=CLAVE_DE_PRUEBA, contrasena_bibliotecaria=contrasena)
+
+    mensaje = str(error.value)
+    assert "CONTRASENA_BIBLIOTECARIA: pasa de 72 bytes, el máximo que acepta bcrypt" in mensaje
+    assert "ñ o símbolo especial cuenta como 2 bytes" in mensaje
+    assert contrasena not in mensaje  # el mensaje nunca repite la contraseña
+
+
+def test_una_contrasena_de_72_bytes_justos_si_arranca_y_sirve_para_entrar(leer):
+    contrasena = "ñ" * 36  # 72 bytes
+
+    configuracion = leer(clave_secreta=CLAVE_DE_PRUEBA, contrasena_bibliotecaria=contrasena)
+
+    assert verificar_contrasena(configuracion.contrasena_bibliotecaria.get_secret_value(), hashear(contrasena))

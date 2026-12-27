@@ -1,13 +1,30 @@
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
+
+
+# El mayor `skip` que aceptan los listados. Sin tope, un número que no cabe en el BIGINT de PostgreSQL (como
+# 99999999999999999999) hacía fallar la consulta con un 500; así es un 422. Un millón sobra para esta biblioteca.
+MAXIMO_SKIP = 1_000_000
 
 
 def _rechazar_solo_espacios(valor: str, campo: str) -> str:
     if not valor.strip():
         raise ValueError(f"{campo} no puede ser solo espacios")
     return valor
+
+
+def rechazar_nulos(valor: str | None, campo: str) -> str | None:
+    """PostgreSQL no guarda ni compara textos con el carácter nulo (\\x00): sin esto, la consulta fallaba con un 500."""
+    if valor is not None and "\x00" in valor:
+        raise ValueError(f"{campo} no puede tener caracteres nulos")
+    return valor
+
+
+def _revisar_texto(valor: str, campo: str) -> str:
+    """Para los textos que se guardan: sin caracteres nulos y no solo espacios."""
+    return _rechazar_solo_espacios(rechazar_nulos(valor, campo), campo)
 
 
 class AutorLeer(BaseModel):
@@ -46,7 +63,7 @@ class LibroCrear(BaseModel):
     @field_validator("nombre")
     @classmethod
     def no_solo_espacios(cls, valor: str)-> str:
-        return _rechazar_solo_espacios(valor, "El nombre")
+        return _revisar_texto(valor, "El nombre")
 
 
 class LibrosActualizar(LibroCrear):
@@ -110,12 +127,12 @@ class LectorCrear(BaseModel):
     @field_validator("nombre")
     @classmethod
     def nombre_no_solo_espacios(cls, valor: str) -> str:
-        return _rechazar_solo_espacios(valor, "El nombre")
+        return _revisar_texto(valor, "El nombre")
 
     @field_validator("direccion")
     @classmethod
     def direccion_no_solo_espacios(cls, valor: str) -> str:
-        return _rechazar_solo_espacios(valor, "La dirección")
+        return _revisar_texto(valor, "La dirección")
 
 
 class LectorActualizar(LectorCrear):
@@ -185,3 +202,7 @@ class LectorDetalle(LectorEnLista):
     sagas: list[AvanceDeSaga]
     libros_que_tiene: list[PrestamoLeer]
     historial: list[PrestamoLeer]
+
+
+# Para los parámetros de búsqueda (?titulo=, ?nombre=): Annotated[str | None, Query(...), BUSQUEDA_SIN_NULOS].
+BUSQUEDA_SIN_NULOS = AfterValidator(lambda valor: rechazar_nulos(valor, "La búsqueda"))

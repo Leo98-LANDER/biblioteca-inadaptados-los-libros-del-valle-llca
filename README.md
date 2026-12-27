@@ -135,9 +135,18 @@ docs/                 el contrato de la API, la verificación del catálogo y la
 Otras direcciones: http://127.0.0.1:8000/docs es la documentación interactiva de la API (con el botón
 **Authorize** para iniciar sesión ahí) y http://127.0.0.1:8000/salud comprueba que responde.
 
+**Otro puerto.** La API usa el puerto 8000. Si está ocupado (por ejemplo, porque otra copia de la biblioteca sigue
+encendida en otra ventana), `iniciar.py` lo dice y sale **sin tocar la base**. Apaga la otra con Ctrl+C o elige otro
+puerto, de 1 a 65535; las direcciones que imprime usan el que elijas:
+
+```powershell
+py iniciar.py --puerto 8001
+```
+
 Si cambias `CORREO_BIBLIOTECARIA` o `CONTRASENA_BIBLIOTECARIA` cuando la base ya tiene datos, la siembra no se
-repite. Corre `py iniciar.py --desde-cero` para borrar la base de desarrollo y empezar de nuevo (pide
-confirmación).
+repite. Corre `py iniciar.py --desde-cero` para borrar la base de desarrollo y empezar de nuevo: pide confirmación
+y solo borra si escribes `si` o `sí`; cualquier otra respuesta cancela sin tocar nada. Antes de preguntar revisa que el
+puerto esté libre, así que nunca borra la base si la API no va a poder arrancar. Se combina con `--puerto`.
 
 ### Cómo conseguir la API key de Gemini
 
@@ -232,7 +241,7 @@ detalle de cada ruta, con sus mensajes exactos.
 | `CLAVE_SECRETA` | Firma de los tokens. Mínimo 32 caracteres aleatorios; `iniciar.py` genera una. La API no arranca sin ella ni con una clave de ejemplo | `py -c "import secrets; print(secrets.token_urlsafe(48))"` |
 | `MINUTOS_VIGENCIA` | Minutos que dura una sesión | `30` |
 | `CORREO_BIBLIOTECARIA` | Correo con el que se inicia sesión en El Concilio | `bibliotecario@ejemplo.mx` |
-| `CONTRASENA_BIBLIOTECARIA` | Su contraseña. La API no arranca con la de `.env.example`: cámbiala antes de iniciar | `una-contrasena-larga` |
+| `CONTRASENA_BIBLIOTECARIA` | Su contraseña, de hasta 72 bytes (el máximo de bcrypt; una letra con acento o una ñ cuenta 2). La API no arranca con la de `.env.example`: cámbiala antes de iniciar | `una-contrasena-larga` |
 | `GEMINI_API_KEY` | Tu key de Gemini, para Elrond y el recomendador. Opcional: sin ella responden 503 | (vacía) |
 | `MODELO_GEMINI` | Modelo de Gemini | `gemini-3.5-flash-lite` |
 

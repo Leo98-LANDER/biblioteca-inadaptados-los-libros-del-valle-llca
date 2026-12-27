@@ -18,6 +18,8 @@ CLAVES_DE_EJEMPLO = ("cambia-esta-clave-antes-de-usarla-en-serio", "cambia-esta-
 # La contraseña de la bibliotecaria que trae .env.example: está en el repositorio, así que cualquiera podría
 # iniciar sesión con ella. También se rechaza.
 CONTRASENAS_DE_EJEMPLO = ("cambia-esta-contrasena",)
+# bcrypt solo acepta contraseñas de hasta 72 bytes (en UTF-8). seguridad.verificar_contrasena también lo usa.
+MAXIMO_BYTES_CONTRASENA = 72
 COMO_GENERAR_LA_CLAVE = 'python -c "import secrets; print(secrets.token_urlsafe(48))"'
 
 # Lo que se le dice a quien arranca el servidor cuando una variable de backend/.env no sirve.
@@ -79,6 +81,11 @@ class Configuracion(BaseSettings):
     def no_es_la_contrasena_de_ejemplo(cls, valor: SecretStr) -> SecretStr:
         if valor.get_secret_value().strip().lower() in CONTRASENAS_DE_EJEMPLO:
             raise ValueError("es la contraseña de ejemplo de .env.example, que cualquiera conoce: pon una propia")
+        if len(valor.get_secret_value().encode("utf-8")) > MAXIMO_BYTES_CONTRASENA:
+            raise ValueError(
+                f"pasa de {MAXIMO_BYTES_CONTRASENA} bytes, el máximo que acepta bcrypt: usa una más corta "
+                "(cada letra con acento, ñ o símbolo especial cuenta como 2 bytes o más)"
+            )
         return valor
 
     @field_validator("modelo_gemini")

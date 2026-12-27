@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Response
 from fastapi.responses import FileResponse
@@ -10,8 +11,8 @@ from app import chat, ia, portadas, rutas_prestamos
 from app.basedatos import obtener_sesion
 from app.catalogo import Catalogo, filtro_por_titulo
 from app.esquemas import (
-    AutorLeer, EditorialLeer, LibroCrear, LibroGuardado, LibroLeer, LibrosActualizar, RecomendacionLeer,
-    RecomendacionPedir, Token,
+    BUSQUEDA_SIN_NULOS, MAXIMO_SKIP, AutorLeer, EditorialLeer, LibroCrear, LibroGuardado, LibroLeer, LibrosActualizar,
+    RecomendacionLeer, RecomendacionPedir, Token,
 )
 from app.excepciones import ErrorAlDescargarPortada, ErrorDelProveedorIA, LibroNoEncontradoError
 from app.modelos import Autor, Bibliotecario, Editorial, Libro
@@ -65,7 +66,11 @@ def login(
     formulario: OAuth2PasswordRequestForm = Depends(),
     sesion: Session = Depends(obtener_sesion),
 ):
-    bibliotecario = sesion.query(Bibliotecario).filter_by(correo=formulario.username).first()
+    # Un correo con el carácter nulo no puede existir (PostgreSQL ni lo compara): se trata como uno que no existe.
+    if "\x00" in formulario.username:
+        bibliotecario = None
+    else:
+        bibliotecario = sesion.query(Bibliotecario).filter_by(correo=formulario.username).first()
     if bibliotecario is None:
         # Se verifica igual, contra un hash fijo, para que un correo sin cuenta tarde lo mismo en responder.
         verificar_contrasena(formulario.password, HASH_PARA_CORREOS_QUE_NO_EXISTEN)
@@ -80,8 +85,8 @@ def login(
 def listar_libros(
     respuesta: Response,
     autor_id: int | None = None,
-    titulo: str | None = Query(default=None, max_length=200),
-    skip: int = Query(default=0, ge=0),
+    titulo: Annotated[str | None, Query(max_length=200), BUSQUEDA_SIN_NULOS] = None,
+    skip: int = Query(default=0, ge=0, le=MAXIMO_SKIP),
     limit: int = Query(default=10, ge=1, le=100),
     sesion: Session = Depends(obtener_sesion),
 ):

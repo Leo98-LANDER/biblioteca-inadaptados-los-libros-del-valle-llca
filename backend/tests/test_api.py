@@ -4,6 +4,7 @@ import pytest
 
 from app import api
 from app.catalogo import Catalogo
+from app.esquemas import MAXIMO_SKIP
 from app.modelos import Autor, Bibliotecario, Libro
 from app.seguridad import HASH_PARA_CORREOS_QUE_NO_EXISTEN, hashear, verificar_contrasena
 
@@ -478,3 +479,84 @@ def test_un_titulo_de_mas_de_200_caracteres_responde_422(cliente):
 
     assert respuesta.status_code == 422
     assert respuesta.json()["detail"][0]["loc"] == ["query", "titulo"]
+
+
+# ---------- Entradas que antes respondían 500 ----------
+
+CONTRASENA_DE_73_BYTES = "x" * 73
+# 37 eñes son 37 caracteres, pero 74 bytes en UTF-8: bcrypt cuenta bytes.
+CONTRASENA_DE_74_BYTES_CON_ENES = "ñ" * 37
+
+
+@pytest.mark.parametrize("contrasena", [CONTRASENA_DE_73_BYTES, CONTRASENA_DE_74_BYTES_CON_ENES], ids=["73-bytes", "enes"])
+@pytest.mark.parametrize("correo_existe", [True, False], ids=["correo-real", "correo-inventado"])
+def test_login_con_contrasena_de_mas_de_72_bytes_responde_el_401_de_siempre(cliente, credenciales_de_ximena,
+                                                                           contrasena, correo_existe):
+    correo = credenciales_de_ximena["username"] if correo_existe else "nadie@ejemplo.com"
+
+    respuesta = cliente.post("/login", data={"username": correo, "password": contrasena})
+
+    assert respuesta.status_code == 401
+    assert respuesta.json() == {"detail": "Correo o contraseña incorrectos"}
+
+
+def test_una_contrasena_larga_que_empieza_con_la_correcta_no_entra(cliente, credenciales_de_ximena, sesion_de_prueba):
+    """bcrypt solo mira 72 bytes: una contraseña de 72 bytes más algo extra nunca debe contar como la correcta."""
+    correcta = "c" * 72
+    ximena = sesion_de_prueba.query(Bibliotecario).filter_by(correo=credenciales_de_ximena["username"]).one()
+    ximena.contrasena_hash = hashear(correcta)
+    sesion_de_prueba.flush()
+
+    entra = cliente.post("/login", data={"username": ximena.correo, "password": correcta})
+    con_extra = cliente.post("/login", data={"username": ximena.correo, "password": correcta + "extra"})
+
+    assert entra.status_code == 200
+    assert con_extra.status_code == 401
+
+
+def test_login_con_un_caracter_nulo_en_el_correo_responde_401(cliente, monkeypatch):
+    verificados = []
+    monkeypatch.setattr(api, "verificar_contrasena", lambda contrasena, hash_guardado: verificados.append(hash_guardado))
+
+    respuesta = cliente.post("/login", data={"username": "nadie\x00@ejemplo.com", "password": "lo-que-sea"})
+
+    assert respuesta.status_code == 401
+    assert respuesta.json() == {"detail": "Correo o contraseña incorrectos"}
+    assert verificados == [HASH_PARA_CORREOS_QUE_NO_EXISTEN]  # también tarda lo mismo
+
+
+def test_libros_con_skip_gigantesco_responde_422(cliente):
+    respuesta = cliente.get("/libros", params={"skip": "99999999999999999999"})
+
+    assert respuesta.status_code == 422
+    error = respuesta.json()["detail"][0]
+    assert (error["type"], error["loc"], error["ctx"]) == ("less_than_equal", ["query", "skip"], {"le": MAXIMO_SKIP})
+
+
+def test_libros_con_el_skip_maximo_responde_200_sin_libros(cliente):
+    respuesta = cliente.get("/libros", params={"skip": MAXIMO_SKIP})
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == []
+
+
+def test_buscar_libros_con_un_caracter_nulo_responde_422(cliente):
+    respuesta = cliente.get("/libros?titulo=Pedro%00Paramo")
+
+    assert respuesta.status_code == 422
+    error = respuesta.json()["detail"][0]
+    assert (error["type"], error["loc"]) == ("value_error", ["query", "titulo"])
+    assert error["msg"] == "Value error, La búsqueda no puede tener caracteres nulos"
+
+
+@pytest.mark.parametrize("metodo", ["post", "put"])
+def test_guardar_un_libro_con_un_caracter_nulo_en_el_nombre_responde_422(cliente, encabezado_con_token, metodo):
+    datos = {**LIBRO_VALIDO, "nombre": "Balún\x00Canán"}
+    ruta = "/libros" if metodo == "post" else "/libros/1"
+
+    respuesta = cliente.request(metodo, ruta, json=datos, headers=encabezado_con_token)
+
+    assert respuesta.status_code == 422
+    error = respuesta.json()["detail"][0]
+    assert (error["type"], error["loc"]) == ("value_error", ["body", "nombre"])
+    assert error["msg"] == "Value error, El nombre no puede tener caracteres nulos"

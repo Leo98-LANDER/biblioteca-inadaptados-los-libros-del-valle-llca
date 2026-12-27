@@ -2,12 +2,15 @@
 
 La lógica vive en app/prestamos.py; aquí solo se reciben los datos y se traducen los errores a HTTP.
 """
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
 from app.basedatos import obtener_sesion
 from app.esquemas import (
-    LectorActualizar, LectorCrear, LectorDetalle, LectorEnLista, LectorLeer, PrestamoLeer, PrestamoPedir,
+    BUSQUEDA_SIN_NULOS, MAXIMO_SKIP, LectorActualizar, LectorCrear, LectorDetalle, LectorEnLista, LectorLeer,
+    PrestamoLeer, PrestamoPedir,
 )
 from app.excepciones import ConflictoDePrestamoError, NoEncontradoError
 from app.prestamos import Mostrador
@@ -35,8 +38,8 @@ def _atender(funcion, *argumentos):
 @router.get("/lectores", response_model=list[LectorEnLista])
 def buscar_lectores(
     respuesta: Response,
-    nombre: str | None = Query(default=None, max_length=100),
-    skip: int = Query(default=0, ge=0),
+    nombre: Annotated[str | None, Query(max_length=100), BUSQUEDA_SIN_NULOS] = None,
+    skip: int = Query(default=0, ge=0, le=MAXIMO_SKIP),
     limit: int = Query(default=10, ge=1, le=100),
     sesion: Session = Depends(obtener_sesion),
 ):
@@ -77,7 +80,7 @@ def listar_prestamos_activos(
     respuesta: Response,
     vencidos: bool = False,
     por_vencer: bool = False,
-    skip: int = Query(default=0, ge=0),
+    skip: int = Query(default=0, ge=0, le=MAXIMO_SKIP),
     limit: int = Query(default=10, ge=1, le=100),
     sesion: Session = Depends(obtener_sesion),
 ):

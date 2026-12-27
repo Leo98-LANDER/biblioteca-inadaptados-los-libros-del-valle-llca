@@ -21,7 +21,7 @@ from app.api import app
 from app.basedatos import Sesion, borrar_base, crear_base_si_no_existe, motor
 from app.catalogo import NIVELES_DE_LECTURA
 from app.config import obtener_configuracion
-from app.esquemas import Grado
+from app.esquemas import MAXIMO_SKIP, Grado
 from app.modelos import GRADOS, Libro, Prestamo, Usuario
 from app.prestamos import MENSAJE_MAXIMO
 
@@ -722,10 +722,31 @@ def test_la_base_no_deja_dos_prestamos_sin_devolver_del_mismo_libro(sesion_de_pr
       "msg": "Input should be a valid boolean, unable to interpret input"}),
     ("get", "/lectores?nombre=" + "x" * 101, None,
      {"type": "string_too_long", "loc": ["query", "nombre"], "msg": "String should have at most 100 characters"}),
-])
+    # Antes, los tres de abajo eran 500: PostgreSQL no acepta el carácter nulo ni un OFFSET que no cabe en BIGINT.
+    ("get", "/lectores?nombre=a%00b", None,
+     {"type": "value_error", "loc": ["query", "nombre"], "msg": "Value error, La búsqueda no puede tener caracteres nulos"}),
+    ("get", "/lectores?skip=99999999999999999999", None,
+     {"type": "less_than_equal", "loc": ["query", "skip"], "msg": "Input should be less than or equal to 1000000"}),
+    ("get", "/prestamos?skip=99999999999999999999", None,
+     {"type": "less_than_equal", "loc": ["query", "skip"], "msg": "Input should be less than or equal to 1000000"}),
+    ("post", "/lectores", {**LECTOR, "nombre": "Ángela\x00Núñez"},
+     {"type": "value_error", "loc": ["body", "nombre"], "msg": "Value error, El nombre no puede tener caracteres nulos"}),
+    ("post", "/lectores", {**LECTOR, "direccion": "Calle del Río\x00 4"},
+     {"type": "value_error", "loc": ["body", "direccion"], "msg": "Value error, La dirección no puede tener caracteres nulos"}),
+    ("put", "/lectores/1", {**LECTOR, "nombre": "\x00"},
+     {"type": "value_error", "loc": ["body", "nombre"], "msg": "Value error, El nombre no puede tener caracteres nulos"}),
+], ids=["grado", "direccion-espacios", "fecha-entrega", "vencidos", "nombre-largo", "busqueda-nulo", "skip-lectores",
+        "skip-prestamos", "nombre-nulo", "direccion-nulo", "editar-nombre-nulo"])
 def test_los_422_del_contrato(cliente, encabezado_con_token, metodo, ruta, cuerpo, esperado):
     respuesta = cliente.request(metodo, ruta, json=cuerpo, headers=encabezado_con_token)
 
     assert respuesta.status_code == 422
     error = respuesta.json()["detail"][0]
     assert {campo: error[campo] for campo in esperado} == esperado
+
+
+def test_el_skip_maximo_si_se_acepta_en_lectores_y_prestamos(cliente, encabezado_con_token):
+    for ruta in ("/lectores", "/prestamos"):
+        respuesta = cliente.get(ruta, params={"skip": MAXIMO_SKIP}, headers=encabezado_con_token)
+
+        assert respuesta.status_code == 200 and respuesta.json() == []

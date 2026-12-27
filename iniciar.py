@@ -2,14 +2,16 @@
 
     py iniciar.py                 prepara todo y levanta la API (en macOS y Linux: python3 iniciar.py)
     py iniciar.py --desde-cero    además borra la base de desarrollo y la vuelve a crear
+    py iniciar.py --puerto 8001   usa otro puerto (por omisión, 8000)
 
 Pasos, en orden:
   1. Crea backend/.venv si no existe e instala backend/requirements.txt si cambió.
      Luego se vuelve a ejecutar con el Python de ese entorno.
   2. Si no existe backend/.env, lo copia de backend/.env.example con una CLAVE_SECRETA
      aleatoria y se detiene para que lo revises.
-  3. Crea la base si no existe, aplica las migraciones y agrega los libros que falten.
-  4. Levanta la API en http://127.0.0.1:8000 hasta que presiones Ctrl+C.
+  3. Revisa que el puerto esté libre; si no, explica qué pasa y sale sin tocar la base.
+  4. Crea la base si no existe, aplica las migraciones y agrega los libros que falten.
+  5. Levanta la API en http://127.0.0.1:<puerto> hasta que presiones Ctrl+C.
 
 Funciona igual en Windows, macOS y Linux. Solo usa la biblioteca estándar hasta el paso 1;
 lo demás se importa ya dentro del entorno.
@@ -18,6 +20,7 @@ import argparse
 import hashlib
 import re
 import secrets
+import socket
 import subprocess
 import sys
 from pathlib import Path
@@ -30,7 +33,7 @@ FIRMA_REQUISITOS = ENTORNO / "requisitos_instalados.sha256"
 ARCHIVO_ENV = BACKEND / ".env"
 ARCHIVO_ENV_EJEMPLO = BACKEND / ".env.example"
 ANFITRION = "127.0.0.1"
-PUERTO = 8000
+PUERTO_POR_OMISION = 8000
 VERSION_MINIMA = (3, 14)
 
 # --- Paso 1: el entorno virtual ----------------------------------------------------------------
@@ -107,7 +110,47 @@ def cargar_configuracion():
         sys.exit(1)
 
 
-# --- Paso 3: la base de datos ------------------------------------------------------------------
+# --- Paso 3: el puerto -------------------------------------------------------------------------
+
+def leer_puerto(texto: str) -> int:
+    """Para argparse: un número entero de 1 a 65535."""
+    try:
+        puerto = int(texto)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"«{texto}» no es un número de puerto: usa un entero de 1 a 65535") from None
+    if not 1 <= puerto <= 65535:
+        raise argparse.ArgumentTypeError(f"{puerto} no es un puerto válido: usa un entero de 1 a 65535")
+    return puerto
+
+
+def puerto_libre(puerto: int) -> bool:
+    """True si nadie escucha en ANFITRION:puerto y la API podría abrirlo."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as prueba:
+        prueba.settimeout(1)
+        if prueba.connect_ex((ANFITRION, puerto)) == 0:
+            return False  # ya hay un programa escuchando ahí
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as prueba:
+        try:
+            prueba.bind((ANFITRION, puerto))  # lo mismo que hará uvicorn al arrancar
+        except OSError:
+            return False
+    return True
+
+
+def explicar_puerto_ocupado(puerto: int, desde_cero: bool) -> None:
+    orden = "py iniciar.py" if sys.platform == "win32" else "python3 iniciar.py"
+    otro = 8001 if puerto != 8001 else 8002
+    opciones = " --desde-cero" if desde_cero else ""
+    print(
+        f"\nEl puerto {puerto} está ocupado: otro programa de esta computadora ya lo está usando (puede ser otra\n"
+        "copia de la biblioteca que sigue encendida en otra ventana). No toqué la base de datos.\n\n"
+        "Para resolverlo, elige una de estas:\n"
+        "  - Si es otra copia de la biblioteca, apágala con Ctrl+C en su ventana y vuelve a correr esto.\n"
+        f"  - O usa otro puerto:  {orden}{opciones} --puerto {otro}\n"
+    )
+
+
+# --- Paso 4: la base de datos ------------------------------------------------------------------
 
 def confirmar_borrado(nombre_de_la_base: str) -> bool:
     try:
@@ -156,14 +199,14 @@ def preparar_base(configuracion, desde_cero: bool) -> None:
             print("El catálogo ya estaba completo; no se agregó ningún libro.")
 
 
-# --- Paso 4: la API ----------------------------------------------------------------------------
+# --- Paso 5: la API ----------------------------------------------------------------------------
 
-def levantar_api() -> None:
+def levantar_api(puerto: int) -> None:
     import uvicorn
 
     from app.api import app
 
-    direccion = f"http://{ANFITRION}:{PUERTO}"
+    direccion = f"http://{ANFITRION}:{puerto}"
     print(
         f"\nEl sitio está en    {direccion}\n"
         f"La API responde en  {direccion}/salud\n"
@@ -173,17 +216,44 @@ def levantar_api() -> None:
         flush=True,
     )
     try:
-        uvicorn.run(app, host=ANFITRION, port=PUERTO)
+        uvicorn.run(app, host=ANFITRION, port=puerto)
     except KeyboardInterrupt:
         pass
     print("API apagada.")
 
 
-def main() -> int:
-    analizador = argparse.ArgumentParser(description="Prepara y levanta la API de la Biblioteca Inadaptados.")
+class FormatoEnEspanol(argparse.HelpFormatter):
+    def add_usage(self, usage, actions, groups, prefix=None):
+        return super().add_usage(usage, actions, groups, prefix="uso: ")
+
+
+class AnalizadorEnEspanol(argparse.ArgumentParser):
+    """argparse escribe sus errores en inglés: aquí salen en español."""
+
+    TRADUCCIONES = (("unrecognized arguments", "opciones desconocidas"), ("expected one argument", "falta su valor"),
+                    ("argument ", "la opción "), ("invalid choice", "valor no válido"))
+
+    def error(self, mensaje):
+        for ingles, espanol in self.TRADUCCIONES:
+            mensaje = mensaje.replace(ingles, espanol)
+        self.print_usage(sys.stderr)
+        self.exit(2, f"{self.prog}: error: {mensaje}\n")
+
+
+def leer_argumentos(argumentos: list[str] | None = None) -> argparse.Namespace:
+    analizador = AnalizadorEnEspanol(description="Prepara y levanta la API de la Biblioteca Inadaptados.",
+                                     formatter_class=FormatoEnEspanol, add_help=False)
+    analizador._optionals.title = "opciones"
+    analizador.add_argument("-h", "--help", action="help", help="muestra esta ayuda y sale")
     analizador.add_argument("--desde-cero", action="store_true",
                             help="borra la base de desarrollo y la vuelve a crear (pide confirmación)")
-    argumentos = analizador.parse_args()
+    analizador.add_argument("--puerto", type=leer_puerto, default=PUERTO_POR_OMISION,
+                            help=f"puerto de la API, de 1 a 65535 (por omisión, {PUERTO_POR_OMISION})")
+    return analizador.parse_args(argumentos)
+
+
+def main(argumentos: list[str] | None = None) -> int:
+    argumentos = leer_argumentos(argumentos)
 
     if sys.version_info < VERSION_MINIMA:
         print(f"Se necesita Python {VERSION_MINIMA[0]}.{VERSION_MINIMA[1]} o más nuevo; "
@@ -200,6 +270,11 @@ def main() -> int:
     sys.path.insert(0, str(BACKEND))
     configuracion = cargar_configuracion()
 
+    # Antes de borrar o crear nada: si la API no va a poder arrancar, la base no se toca.
+    if not puerto_libre(argumentos.puerto):
+        explicar_puerto_ocupado(argumentos.puerto, argumentos.desde_cero)
+        return 1
+
     if argumentos.desde_cero:
         from sqlalchemy.engine import make_url
 
@@ -208,7 +283,7 @@ def main() -> int:
             return 1
 
     preparar_base(configuracion, argumentos.desde_cero)
-    levantar_api()
+    levantar_api(argumentos.puerto)
     return 0
 
 

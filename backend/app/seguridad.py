@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from jose import JWTError, jwt
 
 from app.basedatos import obtener_sesion
-from app.config import obtener_configuracion
+from app.config import MAXIMO_BYTES_CONTRASENA, obtener_configuracion
 from app.modelos import Bibliotecario
 
 # config.py ya exige que la clave tenga al menos 32 caracteres.
@@ -22,8 +22,16 @@ esquema_oauth2 = OAuth2PasswordBearer(tokenUrl="login", auto_error=False)
 def hashear(contrasena:str) -> str:
     return bcrypt.hashpw(contrasena.encode(), bcrypt.gensalt()).decode()
 
+# bcrypt 5 lanza ValueError con más de MAXIMO_BYTES_CONTRASENA (72) bytes. config.py no deja guardar una contraseña
+# más larga, así que una más larga nunca es la correcta.
+
 def verificar_contrasena(contrasena:str, hash_guardado:str) -> bool:
-    return bcrypt.checkpw(contrasena.encode(),hash_guardado.encode())
+    datos = contrasena.encode()
+    if len(datos) > MAXIMO_BYTES_CONTRASENA:
+        # Se verifica igual algo de la longitud permitida, para que tarde lo mismo, y siempre es falso.
+        bcrypt.checkpw(datos[:MAXIMO_BYTES_CONTRASENA], hash_guardado.encode())
+        return False
+    return bcrypt.checkpw(datos,hash_guardado.encode())
 
 # Si el correo no existe, /login igual verifica la contraseña contra este hash: así tarda lo mismo que con un
 # correo que sí existe, y por el tiempo no se puede averiguar qué correos tienen cuenta. Se hashea al arrancar

@@ -15,7 +15,7 @@ numero_en_saga, disponible}`; un **lector** y un **préstamo** se describen en [
 | GET | `/autores` | no | — | 200 `[{id, nombre}]`, todos, por id | — |
 | GET | `/editoriales` | no | — | 200 `[{id, nombre}]`, todas, por id | — |
 | POST | `/login` | no | formulario: `username` (el correo) y `password` | 200 `{access_token, token_type: "bearer"}` | 401, 422 |
-| GET | `/libros` | no | consulta: `autor_id`, `titulo`, `skip` ≥ 0, `limit` 1–100 (10) | 200 `[libro]` por id; total en `X-Total-Libros` | 422 |
+| GET | `/libros` | no | consulta: `autor_id`, `titulo`, `skip` 0–1 000 000, `limit` 1–100 (10) | 200 `[libro]` por id; total en `X-Total-Libros` | 422 |
 | GET | `/libros/{libro_id}` | no | — | 200 libro | 404, 422 |
 | POST | `/libros` | sí | JSON `{nombre, autor_id, editorial_id}` | 201 `{nombre, autor_id, editorial_id, id}` | 401, 400, 422 |
 | PUT | `/libros/{libro_id}` | sí | JSON, igual que POST | 200, igual que POST (con `id`) | 401, 404, 400, 422 |
@@ -23,13 +23,13 @@ numero_en_saga, disponible}`; un **lector** y un **préstamo** se describen en [
 | GET | `/portadas/{isbn}` | no | — | 200 imagen JPEG | 404, 502 |
 | POST | `/recomendaciones` | sí | JSON `{gusto}` (3–300) | 200 `[{libro_id, nombre, motivo}]`, hasta 3 | 401, 422, 404, 502, 503, 504 |
 | POST | `/chat` | sí | JSON `{mensaje}` (1–500) y `conversacion_id` desde el 2.º | 200 `{conversacion_id, respuesta}` | 401, 422, 429, 502, 503, 504 |
-| GET | `/lectores` | sí | consulta: `nombre`, `skip`, `limit` | 200 `[lector]` por nombre; total en `X-Total-Lectores` | 401, 422 |
+| GET | `/lectores` | sí | consulta: `nombre`, `skip` 0–1 000 000, `limit` | 200 `[lector]` por nombre; total en `X-Total-Lectores` | 401, 422 |
 | POST | `/lectores` | sí | JSON `{nombre, edad, direccion, grado}` | 201 lector, con `id` | 401, 422 |
 | GET | `/lectores/{lector_id}` | sí | — | 200 la tarjeta: préstamos, insignias, sagas | 401, 404, 422 |
 | PUT | `/lectores/{lector_id}` | sí | JSON, igual que POST | 200 lector | 401, 404, 422 |
 | POST | `/prestamos` | sí | JSON `{lector_id, libro_id}` | 201 préstamo, por 14 días | 401, 404, 409, 422 |
 | POST | `/prestamos/{prestamo_id}/devolucion` | sí | — | 200 préstamo devuelto | 401, 404, 409, 422 |
-| GET | `/prestamos` | sí | consulta: `vencidos`, `por_vencer`, `skip`, `limit` | 200 `[préstamo]` sin devolver; total en `X-Total-Prestamos` | 401, 422 |
+| GET | `/prestamos` | sí | consulta: `vencidos`, `por_vencer`, `skip` 0–1 000 000, `limit` | 200 `[préstamo]` sin devolver; total en `X-Total-Prestamos` | 401, 422 |
 
 Qué quiere decir cada error: **400** el autor o la editorial no existen · **401** falta el token, no sirve o el correo
 o la contraseña están mal · **404** no existe lo que se pide · **409** choca con una regla (el libro está prestado, el
@@ -67,10 +67,12 @@ Opcionales del estándar OAuth2: `grant_type` (solo `password`), `scope`, `clien
 - 401 `{"detail": "Correo o contraseña incorrectos"}` (sin encabezado `WWW-Authenticate`). Es el mismo mensaje si el
   correo no existe o si la contraseña está mal, y tarda lo mismo: con un correo que no existe se verifica igual la
   contraseña con bcrypt, contra un hash fijo. Todavía no hay límite de intentos.
+  También es este 401 (nunca un 500) si la contraseña pasa de 72 bytes, el máximo de bcrypt, o si el correo tiene un
+  carácter nulo, exista o no el correo.
 - 422 si falta un campo: `{"type": "missing", "loc": ["body", "username"], "msg": "Field required", "input": null}`
 
 **GET /libros**: parámetros de consulta: `autor_id` (entero, opcional), `titulo` (texto de hasta 200 caracteres,
-opcional), `skip` (≥ 0, por omisión 0) y `limit` (de 1 a 100, por omisión 10). Ordena por `id`; los filtros se aplican
+opcional y sin caracteres nulos), `skip` (de 0 a 1 000 000, por omisión 0) y `limit` (de 1 a 100, por omisión 10). Ordena por `id`; los filtros se aplican
 antes de `skip` y `limit`. Una página vacía es `200 []`.
 `titulo` busca libros cuyo nombre **contiene** ese texto, sin distinguir mayúsculas ni acentos (también ñ/n, ü/u y ç/c):
 `titulo=paramo` encuentra «Pedro Páramo», y `titulo=ÑANDU` encontraría «ñandú». `%` y `_` se buscan como letras, no como
@@ -87,6 +89,8 @@ nunca dice quién lo tiene. `categoria` es una de: Narrativa, Fantasía, Ciencia
 - 422 `limit=0`: `{"type": "greater_than_equal", "loc": ["query", "limit"], "msg": "Input should be greater than or equal to 1", "input": "0", "ctx": {"ge": 1}}`
 - 422 `limit=101`: `{"type": "less_than_equal", "loc": ["query", "limit"], "msg": "Input should be less than or equal to 100", "input": "101", "ctx": {"le": 100}}`
 - 422 `skip=-1`: `{"type": "greater_than_equal", "loc": ["query", "skip"], "msg": "Input should be greater than or equal to 0", "input": "-1", "ctx": {"ge": 0}}`
+- 422 `skip=99999999999999999999` (más de 1 000 000): `{"type": "less_than_equal", "loc": ["query", "skip"], "msg": "Input should be less than or equal to 1000000", "input": "99999999999999999999", "ctx": {"le": 1000000}}`
+- 422 `titulo` con un carácter nulo (`%00`): `{"type": "value_error", "loc": ["query", "titulo"], "msg": "Value error, La búsqueda no puede tener caracteres nulos", …}`
 - 422 `autor_id=abc`: `{"type": "int_parsing", "loc": ["query", "autor_id"], "msg": "Input should be a valid integer, unable to parse string as an integer", "input": "abc"}`
 - 422 `titulo` de 201 caracteres: `{"type": "string_too_long", "loc": ["query", "titulo"], "msg": "String should have at most 200 characters", "input": "xxx…", "ctx": {"max_length": 200}}`
 
@@ -95,12 +99,13 @@ nunca dice quién lo tiene. `categoria` es una de: Narrativa, Fantasía, Ciencia
 - 422 si `libro_id` no es entero: `"type": "int_parsing", "loc": ["path", "libro_id"]` (el mismo `msg` que arriba)
 
 **POST /libros** 🔒: cuerpo JSON `{"nombre": str, "autor_id": int, "editorial_id": int}`. `nombre` tiene de 1 a 200
-caracteres y no puede ser solo espacios; `autor_id` ≥ 1. → `201 {"nombre": "Balún Canán", "autor_id": 1, "editorial_id": 1, "id": 201}`.
+caracteres, no puede ser solo espacios ni tener caracteres nulos; `autor_id` ≥ 1. → `201 {"nombre": "Balún Canán", "autor_id": 1, "editorial_id": 1, "id": 201}`.
 La respuesta trae lo que se mandó y el `id` del libro nuevo. Para verlo completo (con `disponible`), `GET /libros/{id}`.
 - 400 `{"detail": "No existe un autor con ese id: 999"}` (se revisa primero)
 - 400 `{"detail": "No existe una editorial con ese id 999"}` (así, sin dos puntos)
 - 422 vacío: `{"type": "string_too_short", "loc": ["body", "nombre"], "msg": "String should have at least 1 character", "input": "", "ctx": {"min_length": 1}}`
 - 422 solo espacios: `{"type": "value_error", "loc": ["body", "nombre"], "msg": "Value error, El nombre no puede ser solo espacios", "input": "   ", "ctx": {"error": {}}}`
+- 422 con un carácter nulo: `{"type": "value_error", "loc": ["body", "nombre"], "msg": "Value error, El nombre no puede tener caracteres nulos", …}`
 - 422 más de 200: `{"type": "string_too_long", "loc": ["body", "nombre"], "msg": "String should have at most 200 characters", "input": "…", "ctx": {"max_length": 200}}`
 - 422 `autor_id: 0`: `{"type": "greater_than_equal", "loc": ["body", "autor_id"], "msg": "Input should be greater than or equal to 1", "input": 0, "ctx": {"ge": 1}}`
 - 422 falta un campo: `{"type": "missing", "loc": ["body", "editorial_id"], "msg": "Field required", "input": {"nombre": "X", "autor_id": 1}}`
@@ -191,7 +196,9 @@ Las reglas viven en constantes de `app/prestamos.py`:
 | `INSIGNIAS_POR_LIBROS` | 1, 5, 10, 20 | "Primer paso", "Viajero de la Comarca", "Montaraz", "Poseedor del conocimiento" |
 
 **Un lector** (`LectorLeer`): `{"id": 7, "nombre": "Ángela Núñez", "edad": 15, "direccion": "Calle del Río 4", "grado": "Secundaria"}`.
-Al darlo de alta o editarlo: `nombre` de 1 a 100 caracteres y `direccion` de 1 a 200, ninguno solo espacios; `edad` de 1
+Al darlo de alta o editarlo: `nombre` de 1 a 100 caracteres y `direccion` de 1 a 200, ninguno solo espacios ni con
+caracteres nulos (`"Value error, El nombre no puede tener caracteres nulos"`, `"Value error, La dirección no puede tener
+caracteres nulos"`); `edad` de 1
 a 120; `grado` opcional (`null` o se omite), una de Secundaria, Preparatoria, Universidad.
 
 **Un préstamo** (`PrestamoLeer`):
@@ -210,13 +217,15 @@ a 120; `grado` opcional (`null` o se omite), una de Secundaria, Preparatoria, Un
   lo ha devuelto nunca) **ni tiene** ahora. `disponible` dice si alguien más lo tiene, sin decir quién. `null` si el libro
   no es de una saga o si ya no queda ninguno. Lo calcula el código, no la IA.
 
-**GET /lectores**: parámetros `nombre` (hasta 100 caracteres, opcional), `skip` (≥ 0) y `limit` (1 a 100, por omisión 10).
+**GET /lectores**: parámetros `nombre` (hasta 100 caracteres, opcional y sin caracteres nulos), `skip` (de 0 a 1 000 000) y
+`limit` (1 a 100, por omisión 10).
 `nombre` busca lectores cuyo nombre **contiene** ese texto, sin distinguir mayúsculas ni acentos (igual que `titulo` en
 `GET /libros`); vacío o solo espacios es como no mandarlo. Ordena por nombre. El total con el filtro va en el encabezado
 `X-Total-Lectores`. Cada lector trae además `prestamos_activos` (cuántos libros tiene sin devolver) y `lector_frecuente`
 (5 o más libros distintos devueltos). Se calcula en la misma consulta: no hay una consulta por cada lector.
 → `GET /lectores?nombre=angela` · `200 [{"id": 7, "nombre": "Ángela Núñez", "edad": 15, "direccion": "Calle del Río 4", "grado": "Secundaria", "prestamos_activos": 1, "lector_frecuente": false}]`
-- 422: `string_too_long` en `["query", "nombre"]`, y los mismos de `skip` y `limit` que en `GET /libros`
+- 422: `string_too_long` en `["query", "nombre"]`; `value_error` con `"Value error, La búsqueda no puede tener caracteres
+  nulos"`; y los mismos de `skip` y `limit` que en `GET /libros`
 
 **POST /lectores**: cuerpo JSON `{"nombre": str, "edad": int, "direccion": str, "grado": str | null}`. → `201` con el
 lector, incluido su `id`.
